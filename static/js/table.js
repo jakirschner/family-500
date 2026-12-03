@@ -220,7 +220,7 @@ socket.on('game_won', ({ winner, scores, seats }) => {
     message.textContent = `You and ${partnerName} win! Congratulations!`;
   } else {
     headline.textContent = `${winnerStr} win!`;
-    message.textContent = 'Better luck next time!';
+    message.textContent = 'Here\'s your participation trophy 🏆';
   }
   for (const team of ['NS', 'EW']) {
     document.getElementById(`win-pts-${team.toLowerCase()}`).textContent = scores[team] || 0;
