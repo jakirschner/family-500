@@ -250,6 +250,15 @@ socket.on('discards_recalled', ({ card_ids }) => {
   selectedDiscards = new Set(card_ids);
 });
 
+socket.on('hand_recalled', ({ seat }) => {
+  // Allow the same seat to lay down again this hand
+  if (state) layDownModalShownHands.delete(`${seat}:${state.hand_id}`);
+  if (layDownModalForSeat === seat) {
+    document.getElementById('lay-down-modal').classList.remove('show');
+    layDownModalForSeat = null;
+  }
+});
+
 socket.on('last_trick', ({ last_trick, taker, can_undo }) => {
   if (!last_trick || Object.keys(last_trick).length === 0) {
     showToast('No previous trick to review yet.');
@@ -582,18 +591,12 @@ function renderOpponents() {
     el.innerHTML = '';
     if (!state.my_seat) continue;
     const seat = pos[p];
-    const laidDownCards = state.laid_down && state.laid_down[seat];
-    if (laidDownCards && laidDownCards.length > 0) {
-      el.className = 'hand';
-      for (const c of laidDownCards) el.appendChild(cardEl(c, { playable: false }));
-    } else {
-      el.className = p === 'left' || p === 'right' ? 'hand-back vertical' : 'hand-back';
-      const count = (state.hand_counts && state.hand_counts[seat]) || 0;
-      for (let i = 0; i < count; i++) {
-        const back = document.createElement('div');
-        back.className = 'card-back';
-        el.appendChild(back);
-      }
+    el.className = p === 'left' || p === 'right' ? 'hand-back vertical' : 'hand-back';
+    const count = (state.hand_counts && state.hand_counts[seat]) || 0;
+    for (let i = 0; i < count; i++) {
+      const back = document.createElement('div');
+      back.className = 'card-back';
+      el.appendChild(back);
     }
   }
 }
@@ -877,7 +880,7 @@ document.getElementById('btn-lay-down').addEventListener('click', () => {
   socket.emit('lay_down', { code });
 });
 document.getElementById('btn-recall-lay-down').addEventListener('click', () => {
-  socket.emit('recall_lay_down', { code });
+  socket.emit('recall_lay_down', { code, seat: state && state.my_seat });
 });
 document.getElementById('btn-lay-down-got-it').addEventListener('click', () => {
   document.getElementById('lay-down-modal').classList.remove('show');

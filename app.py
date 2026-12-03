@@ -481,15 +481,21 @@ def on_lay_down(data):
 @socketio.on('recall_lay_down')
 def on_recall_lay_down(data):
     code = (data or {}).get('code', '').upper()
-    target_seat = (data or {}).get('seat')  # scorekeeper can recall on behalf of any seat
+    target_seat = (data or {}).get('seat')
     room = store.get(code)
     if not room:
         return
     caller = room.seat_of(request.sid)
-    seat = target_seat if (target_seat and caller == 'N') else caller
-    if not seat or seat not in room.laid_down:
+    if target_seat and caller == 'N':
+        seat = target_seat                          # scorekeeper dismissing any seat
+    elif target_seat and target_seat in room.laid_down:
+        seat = target_seat                          # player recalling own hand (handles reconnect)
+    elif caller and caller in room.laid_down:
+        seat = caller                               # normal path: caller recalling their own
+    else:
         return
     del room.laid_down[seat]
+    socketio.emit('hand_recalled', {'seat': seat}, to=code)  # belt-and-suspenders clear
     _broadcast_state(room)
 
 
