@@ -6,7 +6,7 @@
   <title>500 — {{ code }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/table.css') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap">
 </head>
 <body class="table-body"
       data-code="{{ code }}"
@@ -247,8 +247,12 @@
         <h3><span id="lay-down-player-name">Player</span> laid down!</h3>
         <div class="muted">Their remaining hand is shown below.</div>
         <div class="discard-row" id="lay-down-cards-row"></div>
-        <div class="modal-buttons">
-          <button id="btn-lay-down-dismiss" class="primary">Got it</button>
+        <div class="modal-buttons" id="lay-down-btns-sk" style="display:none">
+          <button id="btn-lay-down-dismiss">Dismiss</button>
+          <button id="btn-lay-down-end-hand" class="primary">End Hand</button>
+        </div>
+        <div class="modal-buttons" id="lay-down-btns-other" style="display:none">
+          <button id="btn-lay-down-got-it" class="primary">Got it</button>
         </div>
       </div>
     </aside>

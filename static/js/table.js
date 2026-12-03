@@ -64,9 +64,15 @@ socket.on('info_msg', (data) => {
   showToast(data.msg, { type: 'info-strong', duration: 4000 });
 });
 
+function dismissToast(el) {
+  if (!el || !el.parentNode) return;
+  el.classList.remove('show');
+  setTimeout(() => el.remove(), 200);
+}
+
 function showToast(msg, { type = 'info', duration = 3200, dismissable = false } = {}) {
   const container = document.getElementById('toast-container');
-  if (!container) return;
+  if (!container) return null;
   const el = document.createElement('div');
   el.className = 'toast' + (type ? ' ' + type : '');
   el.textContent = msg;
@@ -75,16 +81,11 @@ function showToast(msg, { type = 'info', duration = 3200, dismissable = false } 
   if (dismissable) {
     el.style.cursor = 'pointer';
     el.title = 'Click to dismiss';
-    el.addEventListener('click', () => {
-      el.classList.remove('show');
-      setTimeout(() => el.remove(), 200);
-    });
+    el.addEventListener('click', () => dismissToast(el));
   } else {
-    setTimeout(() => {
-      el.classList.remove('show');
-      setTimeout(() => el.remove(), 200);
-    }, duration);
+    setTimeout(() => dismissToast(el), duration);
   }
+  return el;
 }
 
 let isMuted = localStorage.getItem('muted500') === 'true';
@@ -140,6 +141,8 @@ let bidAutoOpenedHand = null;  // hand_id we've already auto-opened bid modal fo
 let handOrder = [];         // card IDs in player's chosen display order (includes dead slots)
 let handOrderHandId = null; // hand_id handOrder was last built for
 let isDragging = false;     // true while Sortable drag is in progress
+let newKittyCardIds = new Set();  // card IDs just added from kitty (for flash animation)
+let firstBidToastEl = null;       // reference to the dismissable "you bid first" toast
 let lastTrickPromptHandId = null;  // hand_id we've already shown the last-trick prompt for
 let prevTotalTricks = 0;    // for detecting newly taken tricks
 let prevLastWinnerSeat = null;  // for detecting trick-taker toasts
@@ -287,6 +290,10 @@ function render() {
   document.getElementById('tc-ns').textContent = state.tricks_taken.NS || 0;
   document.getElementById('tc-ew').textContent = state.tricks_taken.EW || 0;
 
+  if (state.bid && firstBidToastEl) {
+    dismissToast(firstBidToastEl);
+    firstBidToastEl = null;
+  }
   renderBid();
   renderBadges();
   renderHand();
@@ -441,7 +448,7 @@ function maybeShowFirstBidder() {
   if (leftOfDealer() !== state.my_seat) return;
   if (firstBidHandShown === state.hand_id) return;
   firstBidHandShown = state.hand_id;
-  showToast("You bid first — bidding opens with you.", { type: 'info-strong', dismissable: true });
+  firstBidToastEl = showToast("You bid first — bidding opens with you.", { type: 'info-strong', dismissable: true });
 }
 
 function maybeAutoOpenBid() {
@@ -511,7 +518,8 @@ function displayTeam(t) { return t === 'EW' ? 'WE' : t; }
 function updateHandOrder(cards) {
   const currentSet = new Set(cards.map(cardKey));
   if (state.hand_id !== handOrderHandId) {
-    // New deal — fresh sort.
+    // New deal — fresh sort, clear any leftover kitty highlights.
+    newKittyCardIds.clear();
     handOrder = sortCards(cards).map(cardKey);
   } else {
     // Same hand: dead IDs (played/discarded) stay in handOrder as sticky slots so
@@ -520,8 +528,13 @@ function updateHandOrder(cards) {
     const existingSet = new Set(handOrder);
     const newCards = cards.filter(c => !existingSet.has(cardKey(c)));
     if (newCards.length > 0) {
-      // Append kitty cards at the end of the hand as a group
-      for (const c of newCards) handOrder.push(cardKey(c));
+      // Append kitty cards at the end and mark them for the flash animation
+      for (const c of newCards) {
+        const id = cardKey(c);
+        handOrder.push(id);
+        newKittyCardIds.add(id);
+      }
+      setTimeout(() => { for (const c of newCards) newKittyCardIds.delete(cardKey(c)); }, 1600);
     }
     // (no else — dead IDs already in handOrder, renderHand skips them automatically)
   }
@@ -551,6 +564,7 @@ function renderHand() {
     const card = cardById.get(id);
     if (!card) continue;
     const el = cardEl(card, { playable: true, discardMode });
+    if (newKittyCardIds.has(id)) el.classList.add('card-new');
     if (discardMode) {
       if (selectedDiscards.has(id)) el.classList.add('selected');
     } else if (id === selectedCardId) {
@@ -623,8 +637,10 @@ function renderScorecard() {
   body.innerHTML = '';
   for (const h of state.history || []) {
     const tr = document.createElement('tr');
-    const dealerInitial = ((state.seats && state.seats[h.dealer]) || h.dealer || '').charAt(0);
-    const bidderInitial = ((state.seats && state.seats[h.bid.seat]) || h.bid.seat).charAt(0);
+    const dealerFirst = ((state.seats && state.seats[h.dealer]) || '').charAt(0);
+    const dealerInitial = dealerFirst ? `${dealerFirst} (${h.dealer})` : (h.dealer || '');
+    const bidderFirst = ((state.seats && state.seats[h.bid.seat]) || '').charAt(0);
+    const bidderInitial = bidderFirst ? `${bidderFirst} (${h.bid.seat})` : h.bid.seat;
     const bidTxt = `${bidderInitial} ${h.bid.tricks}${SUIT_GLYPH[h.bid.suit] || h.bid.suit}`;
     const ns = h.delta.NS >= 0 ? `+${h.delta.NS}` : String(h.delta.NS).replace('-', '−');
     const ew = h.delta.EW >= 0 ? `+${h.delta.EW}` : String(h.delta.EW).replace('-', '−');
@@ -633,8 +649,8 @@ function renderScorecard() {
                    `<td class="v ew ${h.delta.EW < 0 ? 'neg' : ''}">${ew}</td>`;
     body.appendChild(tr);
   }
-  const scorecard = document.getElementById('scorecard');
-  if (scorecard) requestAnimationFrame(() => { scorecard.scrollTop = scorecard.scrollHeight; });
+  const wrap = document.querySelector('.score-rows-wrap');
+  if (wrap) requestAnimationFrame(() => { wrap.scrollTop = wrap.scrollHeight; });
 }
 
 function cardEl(card, { playable, discardMode = false }) {
@@ -863,9 +879,38 @@ document.getElementById('btn-lay-down').addEventListener('click', () => {
 document.getElementById('btn-recall-lay-down').addEventListener('click', () => {
   socket.emit('recall_lay_down', { code });
 });
-document.getElementById('btn-lay-down-dismiss').addEventListener('click', () => {
+document.getElementById('btn-lay-down-got-it').addEventListener('click', () => {
   document.getElementById('lay-down-modal').classList.remove('show');
   layDownModalForSeat = null;
+});
+document.getElementById('btn-lay-down-dismiss').addEventListener('click', () => {
+  if (layDownModalForSeat) {
+    layDownModalShownHands.delete(`${layDownModalForSeat}:${state && state.hand_id}`);
+    socket.emit('recall_lay_down', { code, seat: layDownModalForSeat });
+    layDownModalForSeat = null;
+  }
+  document.getElementById('lay-down-modal').classList.remove('show');
+});
+document.getElementById('btn-lay-down-end-hand').addEventListener('click', () => {
+  if (!layDownModalForSeat || !state || !state.bid) return;
+  document.getElementById('lay-down-modal').classList.remove('show');
+  const layDownSeat = layDownModalForSeat;
+  layDownModalForSeat = null;
+
+  // Award all remaining tricks to the laying-down player's team
+  const t = state.tricks_taken || {};
+  const remaining = 10 - (t.NS || 0) - (t.EW || 0);
+  const layDownTeam = teamOf(layDownSeat);
+  const biddingTeam = teamOf(state.bid.seat);
+  const nonBiddingTeam = biddingTeam === 'NS' ? 'EW' : 'NS';
+  const nonBidderTricks = layDownTeam === nonBiddingTeam
+    ? (t[nonBiddingTeam] || 0) + remaining
+    : (t[nonBiddingTeam] || 0);
+
+  const { seat, tricks, suit, value } = state.bid;
+  endBidSummary.textContent = `${displayTeam(biddingTeam)} bid ${tricks} ${SUIT_GLYPH[suit] || suit} (${value})`;
+  endTricks.value = String(nonBidderTricks);
+  endModal.classList.add('show');
 });
 
 function maybeShowLayDownModal() {
@@ -876,7 +921,7 @@ function maybeShowLayDownModal() {
     document.getElementById('lay-down-modal').classList.remove('show');
     layDownModalForSeat = null;
   }
-  // Show popup for newly laid-down opponents
+  // Show popup to everyone except the player who laid down
   for (const [seat, cards] of Object.entries(laid)) {
     if (seat === state.my_seat) continue;
     const key = `${seat}:${state.hand_id}`;
@@ -887,6 +932,9 @@ function maybeShowLayDownModal() {
     row.innerHTML = '';
     for (const c of cards) row.appendChild(cardEl(c, { playable: false }));
     document.getElementById('lay-down-player-name').textContent = nameOf(seat);
+    const isSK = state.my_seat === state.scorekeeper;
+    document.getElementById('lay-down-btns-sk').style.display = isSK ? '' : 'none';
+    document.getElementById('lay-down-btns-other').style.display = isSK ? 'none' : '';
     document.getElementById('lay-down-modal').classList.add('show');
     break;
   }

@@ -203,7 +203,7 @@ def on_take_trick(data):
     room.last_trick_taker = team
     room.last_trick_winner_seat = seat
     room.trick = {}
-    room.to_play = None
+    room.to_play = seat  # trick winner leads next
     socketio.emit('sound', {'name': 'taketrick'}, to=code)
     _broadcast_state(room)
 
@@ -481,10 +481,12 @@ def on_lay_down(data):
 @socketio.on('recall_lay_down')
 def on_recall_lay_down(data):
     code = (data or {}).get('code', '').upper()
+    target_seat = (data or {}).get('seat')  # scorekeeper can recall on behalf of any seat
     room = store.get(code)
     if not room:
         return
-    seat = room.seat_of(request.sid)
+    caller = room.seat_of(request.sid)
+    seat = target_seat if (target_seat and caller == 'N') else caller
     if not seat or seat not in room.laid_down:
         return
     del room.laid_down[seat]

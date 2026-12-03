@@ -70,15 +70,22 @@ html, body.table-body { height: 100%; overflow: hidden; }
   background: var(--paper);
   color: var(--ink);
   padding: 12px 16px;
-  overflow-y: auto;
   border-left: 3px solid rgba(0,0,0,0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.score-rows-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(0,0,0,0.25) transparent;
 }
-.scorecard::-webkit-scrollbar { width: 5px; }
-.scorecard::-webkit-scrollbar-track { background: transparent; }
-.scorecard::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.25); border-radius: 3px; }
-.scorecard::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.4); }
+.score-rows-wrap::-webkit-scrollbar { width: 5px; }
+.score-rows-wrap::-webkit-scrollbar-track { background: transparent; }
+.score-rows-wrap::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.25); border-radius: 3px; }
+.score-rows-wrap::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.4); }
 .scorecard header { display: flex; align-items: center; justify-content: space-between; }
 .scorecard h3 { margin: 0; font-size: 26px; color: var(--gold-ink); }
 .score-header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
@@ -116,12 +123,12 @@ html, body.table-body { height: 100%; overflow: hidden; }
   border-color: var(--gold); border-width: 3px;
   box-shadow: 0 0 0 2px var(--gold-ink);
 }
-.score-rows { width: 100%; border-collapse: collapse; font-size: 18px; font-family: 'Caveat', cursive; }
+.score-rows { width: 100%; border-collapse: collapse; font-size: 18px; font-family: 'Kalam', cursive; }
 .score-rows th { font-size: 13px; font-family: system-ui, sans-serif; }
-.score-rows td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 80px; }
+.score-rows td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100px; }
 .score-rows th, .score-rows td { padding: 6px 4px; text-align: left; }
-.score-totals { font-family: 'Caveat', cursive; }
-.team-total { font-family: 'Caveat', cursive; }
+.score-totals { font-family: 'Kalam', cursive; }
+.team-total { font-family: 'Kalam', cursive; }
 .score-rows th { color: #7a6a3a; font-weight: 600; border-bottom: 1px solid rgba(0,0,0,0.15); }
 .score-rows td.v { text-align: right; font-variant-numeric: tabular-nums; }
 .score-rows td.v.neg { color: #a1231b; }
@@ -299,6 +306,13 @@ html, body.table-body { height: 100%; overflow: hidden; }
 .card:hover { transform: translateY(-6px); }
 .card.selected,
 .card.selected:hover { transform: translateY(-25px); box-shadow: 0 8px 14px rgba(0,0,0,0.35); }
+@keyframes kitty-flash {
+  0%   { box-shadow: var(--shadow); transform: translateY(0); }
+  25%  { box-shadow: 0 0 12px 5px rgba(242,209,102,0.85); transform: translateY(-10px); }
+  60%  { box-shadow: 0 0 6px 2px rgba(242,209,102,0.4); transform: translateY(-5px); }
+  100% { box-shadow: var(--shadow); transform: translateY(0); }
+}
+.card.card-new { animation: kitty-flash 1.4s ease-out forwards; }
 .card.suit-H, .card.suit-D { color: #b02a2a; }
 .card.suit-S, .card.suit-C { color: #111; }
 .card .rank { font-size: clamp(16px, 1.8vw, 22px); font-weight: 700; line-height: 1; }
