@@ -64,7 +64,7 @@ socket.on('info_msg', (data) => {
   showToast(data.msg, { type: 'info-strong', duration: 4000 });
 });
 
-function showToast(msg, { type = 'info', duration = 3200 } = {}) {
+function showToast(msg, { type = 'info', duration = 3200, dismissable = false } = {}) {
   const container = document.getElementById('toast-container');
   if (!container) return;
   const el = document.createElement('div');
@@ -72,10 +72,19 @@ function showToast(msg, { type = 'info', duration = 3200 } = {}) {
   el.textContent = msg;
   container.appendChild(el);
   requestAnimationFrame(() => el.classList.add('show'));
-  setTimeout(() => {
-    el.classList.remove('show');
-    setTimeout(() => el.remove(), 200);
-  }, duration);
+  if (dismissable) {
+    el.style.cursor = 'pointer';
+    el.title = 'Click to dismiss';
+    el.addEventListener('click', () => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 200);
+    });
+  } else {
+    setTimeout(() => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 200);
+    }, duration);
+  }
 }
 
 let isMuted = localStorage.getItem('muted500') === 'true';
@@ -130,6 +139,12 @@ let firstBidHandShown = null;  // hand_id we've already shown "you bid first" fo
 let bidAutoOpenedHand = null;  // hand_id we've already auto-opened bid modal for
 let handOrder = [];         // card IDs in player's chosen display order (includes dead slots)
 let handOrderHandId = null; // hand_id handOrder was last built for
+let isDragging = false;     // true while Sortable drag is in progress
+let lastTrickPromptHandId = null;  // hand_id we've already shown the last-trick prompt for
+let prevTotalTricks = 0;    // for detecting newly taken tricks
+let prevLastWinnerSeat = null;  // for detecting trick-taker toasts
+const layDownModalShownHands = new Set();  // 'seat:hand_id' already shown lay-down popup
+let layDownModalForSeat = null;  // which seat's lay-down is currently in the modal
 
 socket.on('state', (s) => {
   state = s;
@@ -282,6 +297,9 @@ function render() {
   renderScorecard();
   maybeShowFirstBidder();
   maybeAutoOpenBid();
+  maybeShowLastTrickPrompt();
+  maybeShowTrickTakenToast();
+  maybeShowLayDownModal();
 
   document.getElementById('seat-picker').classList.toggle('show', !state.my_seat);
   updateSeatButtons();
@@ -299,7 +317,9 @@ function leftOfDealer() {
 
 function handIsDealt() {
   const counts = state.hand_counts || {};
-  return SEATS.some(s => (counts[s] || 0) > 0);
+  const t = state.tricks_taken || {};
+  // Also true if tricks have been taken (all cards played but hand not yet officially ended)
+  return SEATS.some(s => (counts[s] || 0) > 0) || (t.NS || 0) + (t.EW || 0) > 0;
 }
 
 function canCollectKitty() {
@@ -355,8 +375,7 @@ function renderStatus() {
     } else {
       text = `Waiting on ${nameOf(state.to_play)}`;
     }
-  } else if (state.trick && Object.keys(state.trick).length === 4) {
-    text = 'Trick complete — record who took it';
+    // No text when trick is full — the center take-trick button handles that
   }
   el.textContent = text;
   if (mine) el.classList.add('mine');
@@ -365,8 +384,12 @@ function renderStatus() {
 
 function renderTakeButtons() {
   const full = state.trick && Object.keys(state.trick).length === 4;
+  // Bottom-bar take trick: hidden (we use the center button now)
   const takeTrick = document.getElementById('btn-take-trick');
-  if (takeTrick) takeTrick.disabled = !full;
+  if (takeTrick) takeTrick.style.display = 'none';
+  // Center take-trick button
+  const centerTake = document.getElementById('center-take-trick');
+  if (centerTake) centerTake.classList.toggle('show', !!full);
   const dealModal = document.getElementById('deal-modal');
   if (dealModal) {
     const isDealer = state.my_seat && state.my_seat === state.dealer;
@@ -400,6 +423,15 @@ function renderTakeButtons() {
   }
   const endHand = document.getElementById('btn-end-hand');
   if (endHand) endHand.style.display = state.my_seat === state.scorekeeper ? '' : 'none';
+
+  // Lay down / recall buttons
+  const layDownBtn = document.getElementById('btn-lay-down');
+  const recallLayDownBtn = document.getElementById('btn-recall-lay-down');
+  if (layDownBtn && recallLayDownBtn) {
+    const myLaidDown = !!(state.laid_down && state.my_seat && state.laid_down[state.my_seat]);
+    layDownBtn.style.display = (canPlayCards() && !myLaidDown) ? '' : 'none';
+    recallLayDownBtn.style.display = myLaidDown ? '' : 'none';
+  }
 }
 
 function maybeShowFirstBidder() {
@@ -409,7 +441,7 @@ function maybeShowFirstBidder() {
   if (leftOfDealer() !== state.my_seat) return;
   if (firstBidHandShown === state.hand_id) return;
   firstBidHandShown = state.hand_id;
-  showToast("You bid first — bidding opens with you.", { type: 'info-strong', duration: 5000 });
+  showToast("You bid first — bidding opens with you.", { type: 'info-strong', dismissable: true });
 }
 
 function maybeAutoOpenBid() {
@@ -488,23 +520,8 @@ function updateHandOrder(cards) {
     const existingSet = new Set(handOrder);
     const newCards = cards.filter(c => !existingSet.has(cardKey(c)));
     if (newCards.length > 0) {
-      const fullSorted = sortCards(cards).map(cardKey);
-      const visibleSet = new Set(handOrder.filter(id => currentSet.has(id)));
-      const placed = new Set(visibleSet);
-      for (const newCard of sortCards(newCards)) {
-        const newId = cardKey(newCard);
-        const idxInSorted = fullSorted.indexOf(newId);
-        let insertAfter = -1;
-        for (let i = idxInSorted - 1; i >= 0; i--) {
-          const priorId = fullSorted[i];
-          if (placed.has(priorId)) {
-            insertAfter = handOrder.indexOf(priorId);
-            break;
-          }
-        }
-        handOrder.splice(insertAfter + 1, 0, newId);
-        placed.add(newId);
-      }
+      // Append kitty cards at the end of the hand as a group
+      for (const c of newCards) handOrder.push(cardKey(c));
     }
     // (no else — dead IDs already in handOrder, renderHand skips them automatically)
   }
@@ -512,6 +529,7 @@ function updateHandOrder(cards) {
 }
 
 function renderHand() {
+  if (isDragging) return;
   const container = document.getElementById('hand-bottom');
   container.innerHTML = '';
   if (!state.my_seat) return;
@@ -550,11 +568,18 @@ function renderOpponents() {
     el.innerHTML = '';
     if (!state.my_seat) continue;
     const seat = pos[p];
-    const count = (state.hand_counts && state.hand_counts[seat]) || 0;
-    for (let i = 0; i < count; i++) {
-      const back = document.createElement('div');
-      back.className = 'card-back';
-      el.appendChild(back);
+    const laidDownCards = state.laid_down && state.laid_down[seat];
+    if (laidDownCards && laidDownCards.length > 0) {
+      el.className = 'hand';
+      for (const c of laidDownCards) el.appendChild(cardEl(c, { playable: false }));
+    } else {
+      el.className = p === 'left' || p === 'right' ? 'hand-back vertical' : 'hand-back';
+      const count = (state.hand_counts && state.hand_counts[seat]) || 0;
+      for (let i = 0; i < count; i++) {
+        const back = document.createElement('div');
+        back.className = 'card-back';
+        el.appendChild(back);
+      }
     }
   }
 }
@@ -598,16 +623,18 @@ function renderScorecard() {
   body.innerHTML = '';
   for (const h of state.history || []) {
     const tr = document.createElement('tr');
-    const dealerName = (state.seats && state.seats[h.dealer]) || h.dealer || '';
-    const bidderName = (state.seats && state.seats[h.bid.seat]) || h.bid.seat;
-    const bidTxt = `${bidderName} ${h.bid.tricks}${SUIT_GLYPH[h.bid.suit] || h.bid.suit}`;
+    const dealerInitial = ((state.seats && state.seats[h.dealer]) || h.dealer || '').charAt(0);
+    const bidderInitial = ((state.seats && state.seats[h.bid.seat]) || h.bid.seat).charAt(0);
+    const bidTxt = `${bidderInitial} ${h.bid.tricks}${SUIT_GLYPH[h.bid.suit] || h.bid.suit}`;
     const ns = h.delta.NS >= 0 ? `+${h.delta.NS}` : String(h.delta.NS).replace('-', '−');
     const ew = h.delta.EW >= 0 ? `+${h.delta.EW}` : String(h.delta.EW).replace('-', '−');
-    tr.innerHTML = `<td>${dealerName}</td><td>${bidTxt}</td>` +
+    tr.innerHTML = `<td>${dealerInitial}</td><td>${bidTxt}</td>` +
                    `<td class="v ns ${h.delta.NS < 0 ? 'neg' : ''}">${ns}</td>` +
                    `<td class="v ew ${h.delta.EW < 0 ? 'neg' : ''}">${ew}</td>`;
     body.appendChild(tr);
   }
+  const scorecard = document.getElementById('scorecard');
+  if (scorecard) requestAnimationFrame(() => { scorecard.scrollTop = scorecard.scrollHeight; });
 }
 
 function cardEl(card, { playable, discardMode = false }) {
@@ -790,6 +817,81 @@ document.getElementById('btn-end-confirm').addEventListener('click', () => {
   endModal.classList.remove('show');
 });
 
+// ------- center take-trick -------
+document.getElementById('center-take-trick').addEventListener('click', () => {
+  socket.emit('take_trick', { code });
+});
+
+// ------- last-trick prompt (scorekeeper only) -------
+document.getElementById('btn-last-trick-end').addEventListener('click', () => {
+  document.getElementById('last-trick-modal').classList.remove('show');
+  document.getElementById('btn-end-hand').click();
+});
+document.getElementById('btn-last-trick-later').addEventListener('click', () => {
+  document.getElementById('last-trick-modal').classList.remove('show');
+});
+
+function maybeShowLastTrickPrompt() {
+  if (!state) return;
+  if (state.my_seat !== state.scorekeeper) return;
+  if (!state.bid) return;
+  const t = state.tricks_taken || {};
+  if ((t.NS || 0) + (t.EW || 0) !== 10) return;
+  if (lastTrickPromptHandId === state.hand_id) return;
+  lastTrickPromptHandId = state.hand_id;
+  document.getElementById('last-trick-modal').classList.add('show');
+}
+
+// ------- trick-taken toast -------
+function maybeShowTrickTakenToast() {
+  if (!state) return;
+  const t = state.tricks_taken || {};
+  const total = (t.NS || 0) + (t.EW || 0);
+  if (total > prevTotalTricks && state.last_trick_winner_seat &&
+      state.last_trick_winner_seat !== prevLastWinnerSeat) {
+    const name = nameOf(state.last_trick_winner_seat);
+    showToast(`${name} took the trick`, { type: 'info', duration: 2200 });
+  }
+  prevTotalTricks = total;
+  prevLastWinnerSeat = state.last_trick_winner_seat || null;
+}
+
+// ------- lay down -------
+document.getElementById('btn-lay-down').addEventListener('click', () => {
+  socket.emit('lay_down', { code });
+});
+document.getElementById('btn-recall-lay-down').addEventListener('click', () => {
+  socket.emit('recall_lay_down', { code });
+});
+document.getElementById('btn-lay-down-dismiss').addEventListener('click', () => {
+  document.getElementById('lay-down-modal').classList.remove('show');
+  layDownModalForSeat = null;
+});
+
+function maybeShowLayDownModal() {
+  if (!state || !state.my_seat) return;
+  const laid = state.laid_down || {};
+  // Close modal if the player recalled their hand
+  if (layDownModalForSeat && !laid[layDownModalForSeat]) {
+    document.getElementById('lay-down-modal').classList.remove('show');
+    layDownModalForSeat = null;
+  }
+  // Show popup for newly laid-down opponents
+  for (const [seat, cards] of Object.entries(laid)) {
+    if (seat === state.my_seat) continue;
+    const key = `${seat}:${state.hand_id}`;
+    if (layDownModalShownHands.has(key)) continue;
+    layDownModalShownHands.add(key);
+    layDownModalForSeat = seat;
+    const row = document.getElementById('lay-down-cards-row');
+    row.innerHTML = '';
+    for (const c of cards) row.appendChild(cardEl(c, { playable: false }));
+    document.getElementById('lay-down-player-name').textContent = nameOf(seat);
+    document.getElementById('lay-down-modal').classList.add('show');
+    break;
+  }
+}
+
 // ------- drag-to-reorder hand -------
 if (typeof Sortable !== 'undefined') {
   const handEl = document.getElementById('hand-bottom');
@@ -800,15 +902,17 @@ if (typeof Sortable !== 'undefined') {
       ghostClass: 'sortable-ghost',
       chosenClass: 'sortable-chosen',
       dragClass: 'sortable-drag',
+      onStart: () => { isDragging = true; },
       onEnd: () => {
+        isDragging = false;
+        const handIds = new Set(state && state.my_hand ? state.my_hand.map(cardKey) : []);
         const newVisible = Array.from(handEl.querySelectorAll('.card'))
           .map(el => el.dataset.cardId)
-          .filter(Boolean);
+          .filter(id => id && handIds.has(id));
         // Replace visible slots in handOrder with the new drag order,
         // leaving dead (played/discarded) slot IDs at their positions.
-        const handIds = new Set(state && state.my_hand ? state.my_hand.map(cardKey) : []);
         let vIdx = 0;
-        handOrder = handOrder.map(id => handIds.has(id) ? newVisible[vIdx++] : id);
+        handOrder = handOrder.map(id => handIds.has(id) ? (newVisible[vIdx++] ?? id) : id);
       },
     });
   }

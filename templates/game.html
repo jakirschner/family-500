@@ -45,6 +45,7 @@
         <div class="trick-slot pos-right" data-pos="right"></div>
         <div class="trick-slot pos-bottom" data-pos="bottom"></div>
         <div class="turn-status" id="turn-status"></div>
+        <button class="center-take-trick" id="center-take-trick">Take Trick</button>
       </div>
 
       <div class="seat pos-bottom">
@@ -55,7 +56,9 @@
 
     <footer class="bottom-bar">
       <div class="trick-take">
-        <button id="btn-take-trick">Take Trick</button>
+        <button id="btn-take-trick" style="display:none">Take Trick</button>
+        <button id="btn-lay-down" style="display:none">Lay Down</button>
+        <button id="btn-recall-lay-down" style="display:none">Recall Hand</button>
       </div>
       <div>
         <button id="btn-redeal">Redeal (no bid)</button>
@@ -224,6 +227,28 @@
         </div>
         <div class="modal-buttons">
           <button id="btn-new-game" class="primary">New Game</button>
+        </div>
+      </div>
+    </aside>
+
+    <aside class="end-modal" id="last-trick-modal">
+      <div class="modal-card">
+        <h3>All tricks played!</h3>
+        <div class="muted">All 10 tricks have been taken. Ready to end the hand?</div>
+        <div class="modal-buttons">
+          <button id="btn-last-trick-later">Later</button>
+          <button id="btn-last-trick-end" class="primary">End Hand</button>
+        </div>
+      </div>
+    </aside>
+
+    <aside class="review-modal" id="lay-down-modal">
+      <div class="modal-card review-card">
+        <h3><span id="lay-down-player-name">Player</span> laid down!</h3>
+        <div class="muted">Their remaining hand is shown below.</div>
+        <div class="discard-row" id="lay-down-cards-row"></div>
+        <div class="modal-buttons">
+          <button id="btn-lay-down-dismiss" class="primary">Got it</button>
         </div>
       </div>
     </aside>

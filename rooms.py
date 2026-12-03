@@ -52,6 +52,8 @@ class Room:
     to_play: str | None = None  # seat whose turn it is to play (None = no active turn)
     hand_id: int = 0  # increments each deal; clients use for one-shot popups
     discarded: list = field(default_factory=list)  # winning bidder's discards (5 cards)
+    laid_down: dict = field(default_factory=dict)       # seat -> list[card] (shown face-up)
+    last_trick_winner_seat: str | None = None           # seat that clicked take_trick
 
     def seat_of(self, sid):
         p = self.players.get(sid)
@@ -87,6 +89,8 @@ class Room:
             'hand_id': self.hand_id,
             'kitty_size': len(self.kitty),
             'discards_count': len(self.discarded),
+            'laid_down': dict(self.laid_down),
+            'last_trick_winner_seat': self.last_trick_winner_seat,
         }
 
 
@@ -133,6 +137,8 @@ def deal_new_hand(room: Room):
     room.bid = None
     room.to_play = None
     room.discarded = []
+    room.laid_down = {}
+    room.last_trick_winner_seat = None
     room.hand_id += 1
     # dealer is chosen by spinner when 4th seat is taken, and rotates on end_hand.
     # deal_new_hand does NOT rotate.

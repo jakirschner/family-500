@@ -56,7 +56,7 @@ html, body.table-body { height: 100%; overflow: hidden; }
 .table-body { background: var(--felt); }
 .table-app {
   display: grid;
-  grid-template-rows: 52px minmax(0, 1fr) 64px;
+  grid-template-rows: 44px minmax(0, 1fr) 50px;
   grid-template-columns: minmax(0, 1fr) 280px;
   height: 100vh;
   overflow: hidden;
@@ -69,10 +69,16 @@ html, body.table-body { height: 100%; overflow: hidden; }
   grid-row: 2;
   background: var(--paper);
   color: var(--ink);
-  padding: 16px;
+  padding: 12px 16px;
   overflow-y: auto;
   border-left: 3px solid rgba(0,0,0,0.35);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0,0,0,0.25) transparent;
 }
+.scorecard::-webkit-scrollbar { width: 5px; }
+.scorecard::-webkit-scrollbar-track { background: transparent; }
+.scorecard::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.25); border-radius: 3px; }
+.scorecard::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.4); }
 .scorecard header { display: flex; align-items: center; justify-content: space-between; }
 .scorecard h3 { margin: 0; font-size: 26px; color: var(--gold-ink); }
 .score-header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
@@ -207,13 +213,13 @@ html, body.table-body { height: 100%; overflow: hidden; }
 
 .top-bar {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0 24px; color: var(--paper);
+  padding: 0 16px; color: var(--paper);
   background: var(--felt-dark);
 }
 .bid-panel {
   background: var(--paper); color: var(--ink);
-  padding: 10px 20px; border-radius: 20px;
-  font-size: 16px; font-weight: 600;
+  padding: 6px 16px; border-radius: 20px;
+  font-size: 14px; font-weight: 600;
   box-shadow: var(--shadow);
 }
 .bid-panel:hover { background: var(--gold); }
@@ -237,10 +243,10 @@ html, body.table-body { height: 100%; overflow: hidden; }
 .table-area {
   position: relative;
   display: grid;
-  grid-template-columns: 160px minmax(0, 1fr) 160px;
+  grid-template-columns: 140px minmax(0, 1fr) 140px;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 6px 10px;
   min-height: 0;
   overflow: hidden;
 }
@@ -278,7 +284,7 @@ html, body.table-body { height: 100%; overflow: hidden; }
 .hand .card { margin-left: -20px; position: relative; }
 .hand .card:first-child { margin-left: 0; }
 .card {
-  width: clamp(56px, 6.2vw, 78px);
+  width: clamp(48px, 5.5vw, 70px);
   aspect-ratio: 5 / 7;
   background: var(--paper);
   border-radius: 8px;
@@ -305,7 +311,7 @@ html, body.table-body { height: 100%; overflow: hidden; }
   position: relative;
   align-self: center; justify-self: center;
   display: grid;
-  --slot: clamp(70px, 8vw, 100px);
+  --slot: clamp(60px, 7vw, 88px);
   grid-template-columns: var(--slot) var(--slot) var(--slot);
   grid-template-rows: var(--slot) var(--slot) var(--slot);
   gap: 4px;
@@ -331,6 +337,24 @@ html, body.table-body { height: 100%; overflow: hidden; }
   text-shadow: 0 1px 4px rgba(0,0,0,0.5);
 }
 .trick-area > .turn-status.empty { display: none; }
+.trick-area > .center-take-trick {
+  grid-column: 2; grid-row: 2;
+  display: none;
+  align-items: center; justify-content: center;
+  background: var(--gold);
+  color: var(--ink);
+  border: 3px solid var(--gold-ink);
+  border-radius: 10px;
+  font-size: 13px; font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  z-index: 5;
+  transition: transform 100ms;
+  text-transform: uppercase;
+}
+.trick-area > .center-take-trick.show { display: flex; }
+.trick-area > .center-take-trick:hover { transform: scale(1.06); }
 .trick-area > .center-deal {
   grid-column: 2; grid-row: 2;
   display: none;
@@ -442,14 +466,15 @@ html, body.table-body { height: 100%; overflow: hidden; }
 /* ---------- Bottom bar ---------- */
 .bottom-bar {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0 24px; background: var(--felt-dark); color: var(--paper);
+  padding: 0 16px; background: var(--felt-dark); color: var(--paper);
 }
 .bottom-bar button {
-  padding: 10px 16px; font-size: 14px; font-weight: 600;
+  padding: 7px 14px; font-size: 13px; font-weight: 600;
   border: none; border-radius: 20px; cursor: pointer;
   background: rgba(255,255,255,0.15); color: var(--paper);
 }
-.bottom-bar button#btn-take-trick { background: var(--gold); color: var(--ink); }
+.bottom-bar button#btn-lay-down { background: var(--gold); color: var(--ink); }
+.bottom-bar button#btn-recall-lay-down { background: rgba(255,255,255,0.3); }
 .bottom-bar button:disabled { opacity: 0.35; cursor: not-allowed; }
 .trick-take { display: flex; gap: 8px; align-items: center; }
 

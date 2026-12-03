@@ -201,6 +201,7 @@ def on_take_trick(data):
     room.tricks_taken[team] = room.tricks_taken.get(team, 0) + 1
     room.last_trick = dict(room.trick)
     room.last_trick_taker = team
+    room.last_trick_winner_seat = seat
     room.trick = {}
     room.to_play = None
     socketio.emit('sound', {'name': 'taketrick'}, to=code)
@@ -224,6 +225,7 @@ def on_undo_take_trick(data):
     room.trick = dict(room.last_trick)
     room.last_trick = {}
     room.last_trick_taker = None
+    room.last_trick_winner_seat = None
     room.to_play = None  # trick is full again; waiting for take-trick decision
     _broadcast_state(room)
 
@@ -405,10 +407,12 @@ def on_end_hand(data):
     room.trick = {}
     room.last_trick = {}
     room.last_trick_taker = None
+    room.last_trick_winner_seat = None
     room.tricks_taken = {'NS': 0, 'EW': 0}
     room.hands = {}
     room.kitty = []
     room.discarded = []
+    room.laid_down = {}
     room.dealer = SEATS[(SEATS.index(room.dealer) + 1) % 4] if room.dealer else 'S'
     _broadcast_state(room)
     winner = None
@@ -438,10 +442,12 @@ def on_new_game(data):
     room.trick = {}
     room.last_trick = {}
     room.last_trick_taker = None
+    room.last_trick_winner_seat = None
     room.tricks_taken = {'NS': 0, 'EW': 0}
     room.hands = {}
     room.kitty = []
     room.discarded = []
+    room.laid_down = {}
     room.to_play = None
     seated = list(room.by_seat().keys())
     room.dealer = random.choice(seated) if seated else None
@@ -449,6 +455,40 @@ def on_new_game(data):
     if room.dealer:
         seats_map = {s: p.name for s, p in room.by_seat().items()}
         socketio.emit('first_dealer', {'seat': room.dealer, 'seats': seats_map}, to=code)
+
+
+@socketio.on('lay_down')
+def on_lay_down(data):
+    code = (data or {}).get('code', '').upper()
+    room = store.get(code)
+    if not room:
+        return
+    seat = room.seat_of(request.sid)
+    if not seat:
+        emit('error_msg', {'msg': 'You must be seated to lay down.'})
+        return
+    if not room.bid:
+        emit('error_msg', {'msg': 'No bid set — cannot lay down yet.'})
+        return
+    cards = room.hands.get(seat, [])
+    if not cards:
+        emit('error_msg', {'msg': 'You have no cards to lay down.'})
+        return
+    room.laid_down[seat] = list(cards)
+    _broadcast_state(room)
+
+
+@socketio.on('recall_lay_down')
+def on_recall_lay_down(data):
+    code = (data or {}).get('code', '').upper()
+    room = store.get(code)
+    if not room:
+        return
+    seat = room.seat_of(request.sid)
+    if not seat or seat not in room.laid_down:
+        return
+    del room.laid_down[seat]
+    _broadcast_state(room)
 
 
 @socketio.on('review_last_trick')
