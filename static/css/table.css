@@ -129,7 +129,7 @@ html, body.table-body { height: 100%; overflow: hidden; }
 .score-rows th, .score-rows td { padding: 6px 4px; text-align: left; }
 .score-totals { font-family: 'Kalam', cursive; }
 .team-total { font-family: 'Kalam', cursive; }
-.score-rows th { color: #7a6a3a; font-weight: 600; border-bottom: 1px solid rgba(0,0,0,0.15); }
+.score-rows th { color: #7a6a3a; font-weight: 600; border-bottom: 1px solid rgba(0,0,0,0.15); position: sticky; top: 0; background: var(--paper); z-index: 1; }
 .score-rows td.v { text-align: right; font-variant-numeric: tabular-nums; }
 .score-rows td.v.neg { color: #a1231b; }
 .score-rows td.v.ns { font-weight: 700; }
