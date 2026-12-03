@@ -15,7 +15,8 @@ socketio = SocketIO(app, cors_allowed_origins='*', async_mode='eventlet')
 
 @app.route('/')
 def lobby():
-    return render_template('lobby.html', passcode_required=bool(JOIN_PASSCODE))
+    error = request.args.get('error')
+    return render_template('lobby.html', passcode_required=bool(JOIN_PASSCODE), error=error)
 
 
 @app.post('/create')
@@ -48,7 +49,7 @@ def room_view(code):
     code = code.upper()
     room = store.get(code)
     if not room:
-        abort(404)
+        return redirect(url_for('lobby', error=f'Room {code} not found — it may have expired.'))
     if not room.open_seats():
         return render_template('lobby.html', passcode_required=bool(JOIN_PASSCODE),
                                error=f'Room {code} is full — please start a new one.'), 403
