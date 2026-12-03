@@ -220,7 +220,19 @@ socket.on('game_won', ({ winner, scores, seats }) => {
     message.textContent = `You and ${partnerName} win! Congratulations!`;
   } else {
     headline.textContent = `${winnerStr} win!`;
-    message.textContent = 'Here\'s your participation trophy 🏆';
+    const snark = [
+      'Here\'s your participation trophy 🏆',
+      'You were technically present the whole time 👏',
+      'At least you didn\'t forget how to hold cards 🃏',
+      'A valiant effort from people who tried their best 😬',
+      'You kept the winning team humble. Very selfless 🙏',
+      'Not last place... oh wait, yes you are 😬',
+      'You played with your whole heart. It just wasn\'t enough ❤️',
+      'Some would call that a learning experience 📚',
+      'The important thing is you had fun. Right? 😅',
+      'Your ancestors are watching. They\'re concerned 👀',
+    ];
+    message.textContent = snark[Math.floor(Math.random() * snark.length)];
   }
   for (const team of ['NS', 'EW']) {
     document.getElementById(`win-pts-${team.toLowerCase()}`).textContent = scores[team] || 0;
