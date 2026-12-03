@@ -921,9 +921,10 @@ function maybeShowLayDownModal() {
     document.getElementById('lay-down-modal').classList.remove('show');
     layDownModalForSeat = null;
   }
-  // Show popup to everyone except the player who laid down
+  // Show popup to everyone except the laying-down player (unless they're the scorekeeper,
+  // who needs the End Hand button even when it's their own hand)
   for (const [seat, cards] of Object.entries(laid)) {
-    if (seat === state.my_seat) continue;
+    if (seat === state.my_seat && state.my_seat !== state.scorekeeper) continue;
     const key = `${seat}:${state.hand_id}`;
     if (layDownModalShownHands.has(key)) continue;
     layDownModalShownHands.add(key);

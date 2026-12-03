@@ -57,7 +57,7 @@ html, body.table-body { height: 100%; overflow: hidden; }
 .table-app {
   display: grid;
   grid-template-rows: 44px minmax(0, 1fr) 50px;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) 310px;
   height: 100vh;
   overflow: hidden;
 }
