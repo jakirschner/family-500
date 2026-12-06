@@ -279,6 +279,9 @@ socket.on('hand_recalled', ({ seat }) => {
     document.getElementById('lay-down-modal').classList.remove('show');
     layDownModalForSeat = null;
   }
+  if (state && seat === state.my_seat) {
+    document.getElementById('laid-down-mine-modal').classList.remove('show');
+  }
 });
 
 socket.on('last_trick', ({ last_trick, taker, can_undo }) => {
@@ -308,7 +311,7 @@ socket.on('last_trick', ({ last_trick, taker, can_undo }) => {
     }
   }
   const takerEl = document.getElementById('review-taker');
-  takerEl.textContent = taker ? `Taken by ${taker}` : '';
+  takerEl.textContent = taker ? `Taken by ${displayTeam(taker)}` : '';
   const undoBtn = document.getElementById('btn-review-undo');
   undoBtn.style.display = can_undo ? '' : 'none';
   document.getElementById('review-modal').classList.add('show');
@@ -478,6 +481,7 @@ function maybeShowFirstBidder() {
   if (!handIsDealt() || state.bid) return;
   if (leftOfDealer() !== state.my_seat) return;
   if (firstBidHandShown === state.hand_id) return;
+  if (firstBidToastEl) { dismissToast(firstBidToastEl); firstBidToastEl = null; }
   firstBidHandShown = state.hand_id;
   firstBidToastEl = showToast("You bid first — bidding opens with you.", { type: 'info-strong', dismissable: true });
 }
@@ -518,7 +522,7 @@ function renderBid() {
     const { seat, tricks, suit, value } = state.bid;
     disp.textContent = `${nameOf(seat)} · ${tricks} ${SUIT_GLYPH[suit] || suit} · ${value}`;
   } else {
-    disp.textContent = '— set bid —';
+    disp.textContent = state.my_seat === state.scorekeeper ? '— set bid —' : '— waiting for bid —';
   }
   const btnBid = document.getElementById('btn-bid');
   if (btnBid) btnBid.classList.toggle('static', state.my_seat !== state.scorekeeper);
@@ -903,7 +907,18 @@ function maybeShowTrickTakenToast() {
 
 // ------- lay down -------
 document.getElementById('btn-lay-down').addEventListener('click', () => {
+  document.getElementById('lay-down-confirm-modal').classList.add('show');
+});
+document.getElementById('btn-lay-down-confirm-cancel').addEventListener('click', () => {
+  document.getElementById('lay-down-confirm-modal').classList.remove('show');
+});
+document.getElementById('btn-lay-down-confirm-ok').addEventListener('click', () => {
+  document.getElementById('lay-down-confirm-modal').classList.remove('show');
   socket.emit('lay_down', { code });
+});
+document.getElementById('btn-laid-down-mine-recall').addEventListener('click', () => {
+  document.getElementById('laid-down-mine-modal').classList.remove('show');
+  socket.emit('recall_lay_down', { code, seat: state && state.my_seat });
 });
 document.getElementById('btn-recall-lay-down').addEventListener('click', () => {
   socket.emit('recall_lay_down', { code, seat: state && state.my_seat });
@@ -945,6 +960,19 @@ document.getElementById('btn-lay-down-end-hand').addEventListener('click', () =>
 function maybeShowLayDownModal() {
   if (!state || !state.my_seat) return;
   const laid = state.laid_down || {};
+
+  // "You've laid down" modal for the laying-down player themselves
+  const myLaidDown = !!(laid[state.my_seat]);
+  const mineDlg = document.getElementById('laid-down-mine-modal');
+  if (myLaidDown && !mineDlg.classList.contains('show')) {
+    const skName = nameOf(state.scorekeeper);
+    document.getElementById('laid-down-mine-msg').textContent =
+      `If everyone agrees, ${skName} will tally the score.`;
+    mineDlg.classList.add('show');
+  } else if (!myLaidDown) {
+    mineDlg.classList.remove('show');
+  }
+
   // Close modal if the player recalled their hand
   if (layDownModalForSeat && !laid[layDownModalForSeat]) {
     document.getElementById('lay-down-modal').classList.remove('show');

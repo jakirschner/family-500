@@ -221,7 +221,7 @@
             <span class="win-pts" id="win-pts-ns">0</span>
           </div>
           <div class="win-score-row" id="win-score-ew">
-            <span class="win-team" id="win-team-ew">EW</span>
+            <span class="win-team" id="win-team-ew">WE</span>
             <span class="win-pts" id="win-pts-ew">0</span>
           </div>
         </div>
@@ -238,6 +238,27 @@
         <div class="modal-buttons">
           <button id="btn-last-trick-later">Later</button>
           <button id="btn-last-trick-end" class="primary">End Hand</button>
+        </div>
+      </div>
+    </aside>
+
+    <aside class="kitty-modal" id="lay-down-confirm-modal">
+      <div class="modal-card">
+        <h3>Lay down your hand?</h3>
+        <div class="muted">Your cards will be shown to everyone.</div>
+        <div class="modal-buttons">
+          <button id="btn-lay-down-confirm-cancel">Dismiss</button>
+          <button id="btn-lay-down-confirm-ok" class="primary">OK</button>
+        </div>
+      </div>
+    </aside>
+
+    <aside class="kitty-modal" id="laid-down-mine-modal">
+      <div class="modal-card">
+        <h3>You've laid down your hand!</h3>
+        <div class="muted" id="laid-down-mine-msg"></div>
+        <div class="modal-buttons">
+          <button id="btn-laid-down-mine-recall">Recall</button>
         </div>
       </div>
     </aside>
