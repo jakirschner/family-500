@@ -19,8 +19,18 @@
         Tricks: NS <span id="tc-ns">0</span> · WE <span id="tc-ew">0</span>
       </div>
       <div class="top-right">
-        <button id="btn-font-size" class="font-size-btn">A</button>
-        <button id="btn-mute" class="mute-btn">Mute</button>
+        <div class="options-wrap" id="options-wrap">
+          <button id="btn-options" class="options-btn">Options ▾</button>
+          <div class="options-dropdown" id="options-dropdown">
+            <button id="btn-font-size" class="font-size-btn">A</button>
+            <button id="btn-mute" class="mute-btn">Mute</button>
+            <hr class="options-sep">
+            <button id="btn-lay-down" style="display:none">Lay Down</button>
+            <button id="btn-recall-lay-down" style="display:none">Recall Hand</button>
+            <button id="btn-redeal" style="display:none">Redeal (no bid)</button>
+            <button id="btn-end-hand" style="display:none">End Hand</button>
+          </div>
+        </div>
         <span id="room-code">Room: {{ code }}</span>
       </div>
     </header>
@@ -57,14 +67,10 @@
     <footer class="bottom-bar">
       <div class="trick-take">
         <button id="btn-take-trick" style="display:none">Take Trick</button>
-        <button id="btn-lay-down" style="display:none">Lay Down</button>
-        <button id="btn-recall-lay-down" style="display:none">Recall Hand</button>
       </div>
       <div>
-        <button id="btn-redeal">Redeal (no bid)</button>
-        <button id="btn-review-discards">Review Discards</button>
+        <button id="btn-review-discards" style="display:none">Review Discards</button>
         <button id="btn-review">Review Last Trick</button>
-        <button id="btn-end-hand">End Hand</button>
       </div>
     </footer>
 

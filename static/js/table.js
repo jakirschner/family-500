@@ -112,7 +112,7 @@ const FONT_LABELS = { normal: 'A', large: 'A+', xlarge: 'A++' };
 let fontSizeIdx = Math.max(0, FONT_SIZES.indexOf(localStorage.getItem('fontsize500') || 'normal'));
 function applyFontSize() {
   document.body.dataset.fontsize = FONT_SIZES[fontSizeIdx];
-  document.getElementById('btn-font-size').textContent = FONT_LABELS[FONT_SIZES[fontSizeIdx]];
+  document.getElementById('btn-font-size').textContent = 'Text size: ' + FONT_LABELS[FONT_SIZES[fontSizeIdx]];
 }
 applyFontSize();
 document.getElementById('btn-font-size').addEventListener('click', () => {
@@ -132,6 +132,16 @@ muteBtn.addEventListener('click', () => {
   localStorage.setItem('muted500', String(isMuted));
   updateMuteBtn();
 });
+
+// Options dropdown toggle
+const optionsBtn = document.getElementById('btn-options');
+const optionsDropdown = document.getElementById('options-dropdown');
+optionsBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  optionsDropdown.classList.toggle('show');
+});
+document.addEventListener('click', () => optionsDropdown.classList.remove('show'));
+optionsDropdown.addEventListener('click', () => optionsDropdown.classList.remove('show'));
 
 let state = null;
 let selectedCardId = null;
@@ -549,10 +559,14 @@ function updateHandOrder(cards) {
     const existingSet = new Set(handOrder);
     const newCards = cards.filter(c => !existingSet.has(cardKey(c)));
     if (newCards.length > 0) {
-      // Append kitty cards at the end and mark them for the flash animation
+      // Insert kitty cards at their suit-sorted position and mark them for flash
+      const sorted = sortCards(cards).map(cardKey);
       for (const c of newCards) {
         const id = cardKey(c);
-        handOrder.push(id);
+        const sortedIdx = sorted.indexOf(id);
+        const insertBefore = sorted.slice(sortedIdx + 1).find(k => handOrder.includes(k));
+        const pos = insertBefore ? handOrder.indexOf(insertBefore) : handOrder.length;
+        handOrder.splice(pos, 0, id);
         newKittyCardIds.add(id);
       }
       setTimeout(() => { for (const c of newCards) newKittyCardIds.delete(cardKey(c)); }, 1600);
