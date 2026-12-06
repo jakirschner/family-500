@@ -29,6 +29,8 @@
             <button id="btn-recall-lay-down" style="display:none">Recall Hand</button>
             <button id="btn-redeal" style="display:none">Redeal (no bid)</button>
             <button id="btn-end-hand" style="display:none">End Hand</button>
+            <button id="btn-review-discards" style="display:none">Review Discards</button>
+            <button id="btn-review">Review Last Trick</button>
           </div>
         </div>
         <span id="room-code">Room: {{ code }}</span>
@@ -64,15 +66,7 @@
       </div>
     </section>
 
-    <footer class="bottom-bar">
-      <div class="trick-take">
-        <button id="btn-take-trick" style="display:none">Take Trick</button>
-      </div>
-      <div>
-        <button id="btn-review-discards" style="display:none">Review Discards</button>
-        <button id="btn-review">Review Last Trick</button>
-      </div>
-    </footer>
+    <button id="btn-take-trick" style="display:none"></button>
 
     <div id="toast-container" class="toast-container"></div>
 
