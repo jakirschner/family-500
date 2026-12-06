@@ -757,13 +757,36 @@ document.getElementById('btn-discard-confirm').addEventListener('click', () => {
   socket.emit('discard', { code, card_ids: Array.from(selectedDiscards) });
   selectedDiscards.clear();
 });
-document.getElementById('btn-collapse-score').addEventListener('click', () => {
-  document.getElementById('app').classList.add('scorecard-collapsed');
-  document.getElementById('btn-score-tab').style.display = '';
-});
-document.getElementById('btn-score-tab').addEventListener('click', () => {
-  document.getElementById('app').classList.remove('scorecard-collapsed');
-  document.getElementById('btn-score-tab').style.display = 'none';
+const appEl = document.getElementById('app');
+const scoreTabBtn = document.getElementById('btn-score-tab');
+const isMobileLayout = () => window.innerWidth <= 760;
+
+function collapseScorecard() {
+  if (isMobileLayout()) {
+    appEl.classList.remove('scorecard-open');
+  } else {
+    appEl.classList.add('scorecard-collapsed');
+    scoreTabBtn.style.display = '';
+  }
+}
+function expandScorecard() {
+  if (isMobileLayout()) {
+    appEl.classList.add('scorecard-open');
+  } else {
+    appEl.classList.remove('scorecard-collapsed');
+    scoreTabBtn.style.display = 'none';
+  }
+}
+// Auto-collapse on mobile
+if (isMobileLayout()) appEl.classList.remove('scorecard-open');
+
+document.getElementById('btn-collapse-score').addEventListener('click', collapseScorecard);
+scoreTabBtn.addEventListener('click', expandScorecard);
+// Close scorecard overlay on mobile when clicking outside it
+appEl.addEventListener('click', (e) => {
+  if (isMobileLayout() && appEl.classList.contains('scorecard-open')) {
+    if (!e.target.closest('.scorecard')) collapseScorecard();
+  }
 });
 document.getElementById('btn-redeal').addEventListener('click', () => {
   socket.emit('redeal', { code });

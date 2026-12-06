@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>500 — {{ code }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/table.css') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -297,6 +297,13 @@
     </aside>
   </div>
   <button id="btn-score-tab" class="score-tab" style="display:none">◀ Score</button>
+
+  <div id="rotate-overlay" class="rotate-overlay">
+    <div class="rotate-inner">
+      <div class="rotate-icon">⟳</div>
+      <div class="rotate-msg">Rotate your device for the best experience</div>
+    </div>
+  </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>

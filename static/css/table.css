@@ -577,3 +577,148 @@ body[data-fontsize="xlarge"] .score-rows { font-size: 22px; }
 body[data-fontsize="xlarge"] .team-total { font-size: 29px; }
 body[data-fontsize="xlarge"] .turn-status { font-size: 15px; white-space: normal; }
 body[data-fontsize="xlarge"] .badge { font-size: 15px; }
+
+/* ---------- Rotate overlay ---------- */
+.rotate-overlay {
+  display: none;
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--felt-dark);
+  place-items: center;
+}
+.rotate-inner { text-align: center; color: var(--paper); padding: 32px; }
+.rotate-icon { font-size: 64px; animation: rotate-hint 2s ease-in-out infinite; }
+.rotate-msg { font-size: 20px; font-weight: 600; margin-top: 16px; line-height: 1.4; }
+@keyframes rotate-hint {
+  0%, 100% { transform: rotate(0deg); }
+  40%       { transform: rotate(90deg); }
+  60%       { transform: rotate(90deg); }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .rotate-overlay { display: grid; }
+}
+
+/* ---------- Tablet: 761–820px landscape ---------- */
+@media (max-width: 820px) {
+  /* Narrow the scorecard */
+  .table-app { grid-template-columns: minmax(0, 1fr) 240px; }
+  .scorecard h3 { font-size: 20px; }
+  .team-total { font-size: 18px; }
+  .score-rows { font-size: 16px; }
+
+  /* Tighter table columns */
+  .table-area { grid-template-columns: 100px minmax(0, 1fr) 100px; }
+
+  /* Smaller trick slots */
+  .trick-area { --slot: clamp(54px, 6.5vw, 80px); }
+
+  /* Scale cards down slightly */
+  .card { width: clamp(44px, 5vw, 65px); }
+  .card .rank { font-size: clamp(14px, 1.6vw, 20px); }
+  .card .suit { font-size: clamp(20px, 2.2vw, 26px); }
+
+  /* Tighter top bar */
+  .trick-counters { font-size: 16px; }
+  .bid-panel { font-size: 13px; padding: 5px 12px; }
+  .top-right #room-code { font-size: 12px; padding: 5px 10px; }
+  .options-btn { font-size: 12px; padding: 3px 10px; }
+}
+
+/* ---------- Phone landscape: ≤ 760px wide ---------- */
+@media (max-width: 760px) {
+  /* Collapse scorecard — full width for the table */
+  .table-app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 38px minmax(0, 1fr);
+  }
+  .table-app .scorecard { display: none; }
+  .table-app.scorecard-open .scorecard { display: flex; }
+  .table-app.scorecard-open {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-rows: 38px minmax(0, 1fr);
+  }
+
+  /* Score tab always visible on mobile */
+  #btn-score-tab { display: block !important; font-size: 11px; padding: 10px 4px; }
+
+  /* Scorecard overlays as a drawer from the right */
+  .table-app.scorecard-open .scorecard {
+    display: flex;
+    position: fixed;
+    right: 0; top: 0; bottom: 0;
+    width: 260px;
+    z-index: 90;
+    box-shadow: -4px 0 20px rgba(0,0,0,0.4);
+  }
+  .table-app.scorecard-open { grid-template-columns: minmax(0, 1fr); }
+
+  /* Compact top bar */
+  .top-bar { padding: 0 8px; }
+  .trick-counters { font-size: 14px; }
+  .bid-panel { font-size: 12px; padding: 4px 10px; }
+  .top-right #room-code { display: none; }
+  .options-btn { font-size: 12px; padding: 3px 8px; }
+  .options-dropdown { min-width: 150px; }
+  .options-dropdown button { font-size: 13px; padding: 8px 14px; }
+
+  /* Tighter table */
+  .table-area {
+    grid-template-columns: 56px minmax(0, 1fr) 56px;
+    padding: 2px 4px;
+    gap: 2px;
+  }
+
+  /* Trick slots */
+  .trick-area { --slot: clamp(48px, 8vw, 68px); gap: 2px; }
+
+  /* Cards — big enough to tap comfortably */
+  .card {
+    width: clamp(40px, 7vw, 56px);
+    padding: 4px 5px;
+    border-radius: 6px;
+  }
+  .card .rank { font-size: clamp(13px, 2.2vw, 17px); }
+  .card .suit { font-size: clamp(18px, 3vw, 23px); margin-top: 2px; }
+  .hand .card { margin-left: -16px; }
+
+  /* Smaller card backs */
+  .card-back { width: 22px; height: 32px; }
+  .hand-back.vertical .card-back { width: 32px; height: 12px; }
+
+  /* Badges */
+  .badge { font-size: 10px; padding: 3px 8px; }
+  .you-badge { font-size: 11px; }
+
+  /* Modals fit on screen */
+  .modal-card { min-width: 0; width: 92vw; padding: 16px 18px; max-height: 90vh; overflow-y: auto; }
+  .review-card { min-width: 0; }
+  .bid-grid { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  /* Spin grid */
+  .spin-grid {
+    grid-template-columns: 90px 90px 90px;
+    grid-template-rows: 72px 72px 72px;
+    gap: 10px;
+  }
+  .spin-tile .spin-seat { font-size: 22px; }
+  .spin-tile .spin-name { font-size: 11px; }
+
+  /* Seat picker */
+  .seat-btns { min-width: 260px; }
+  .seat-btns button { padding: 16px; font-size: 16px; }
+
+  /* Toasts don't obscure cards */
+  .toast-container { top: 48px; }
+  .kitty-modal { top: 52px; }
+  #bid-modal { top: 48px; }
+}
+
+/* Safe area insets for iPhone notch/home bar */
+@supports (padding: env(safe-area-inset-left)) {
+  .top-bar {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  .table-area {
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+}
