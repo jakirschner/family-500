@@ -22,12 +22,13 @@
     <header class="top-bar">
       <button class="bid-panel" id="btn-bid">Bid: <span id="bid-display">— set bid —</span></button>
       <div class="trick-counters">
-        Tricks: NS <span id="tc-ns">0</span> · WE <span id="tc-ew">0</span>
+        NS <span id="tc-ns">0</span> · WE <span id="tc-ew">0</span>
       </div>
       <div class="top-right">
         <div class="options-wrap" id="options-wrap">
           <button id="btn-options" class="options-btn">Options ▾</button>
           <div class="options-dropdown" id="options-dropdown">
+            <div class="options-room-code" id="options-room-code"></div>
             <button id="btn-font-size" class="font-size-btn">A</button>
             <button id="btn-mute" class="mute-btn">Mute</button>
             <hr class="options-sep">
@@ -66,9 +67,12 @@
         <button class="center-take-trick" id="center-take-trick">Take Trick</button>
       </div>
 
-      <div class="seat pos-bottom">
-        <div class="badge you-badge" id="slot-bottom-badge">— pick a seat —</div>
-        <div class="hand" id="hand-bottom"></div>
+      <div class="hand-drawer" id="hand-drawer">
+        <button class="hand-drawer-toggle" id="btn-hand-drawer-toggle" title="Expand hand">⌃</button>
+        <div class="seat pos-bottom">
+          <div class="badge you-badge" id="slot-bottom-badge">— pick a seat —</div>
+          <div class="hand" id="hand-bottom"></div>
+        </div>
       </div>
     </section>
 
@@ -303,13 +307,6 @@
     </aside>
   </div>
   <button id="btn-score-tab" class="score-tab" style="display:none">◀ Score</button>
-
-  <div id="rotate-overlay" class="rotate-overlay">
-    <div class="rotate-inner">
-      <div class="rotate-icon">⟳</div>
-      <div class="rotate-msg">Rotate your device for the best experience</div>
-    </div>
-  </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>

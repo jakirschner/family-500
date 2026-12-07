@@ -493,6 +493,10 @@ function maybeAutoOpenBid() {
   if (state.my_seat !== state.scorekeeper) return;
   if (bidAutoOpenedHand === state.hand_id) return;
   bidAutoOpenedHand = state.hand_id;
+  if (isMobileLayout()) {
+    showToast('Tap "Bid" to set the winning bid.', { type: 'info-strong', duration: 5000 });
+    return;
+  }
   openBidModal();
 }
 
@@ -638,6 +642,15 @@ function renderTrick() {
     if (!slot) continue;
     slot.innerHTML = '';
     const seat = pos[p];
+
+    // Opponent name label (shown on mobile via CSS)
+    if (p !== 'bottom' && state.my_seat) {
+      const nameEl = document.createElement('div');
+      nameEl.className = 'trick-player-name';
+      nameEl.textContent = nameOf(seat);
+      slot.appendChild(nameEl);
+    }
+
     const c = state.trick && state.trick[seat];
     if (c) {
       const el = cardEl(c, { playable: false });
@@ -719,6 +732,7 @@ function cardEl(card, { playable, discardMode = false }) {
       if (selectedCardId === id) {
         selectedCardId = null;
         socket.emit('play_card', { code, card_id: id });
+        collapseDrawer();
       } else {
         const prev = document.querySelector('#hand-bottom .card.selected');
         if (prev) prev.classList.remove('selected');
@@ -759,7 +773,37 @@ document.getElementById('btn-discard-confirm').addEventListener('click', () => {
 });
 const appEl = document.getElementById('app');
 const scoreTabBtn = document.getElementById('btn-score-tab');
-const isMobileLayout = () => window.innerWidth <= 760 || (window.innerHeight <= 500 && window.innerWidth > window.innerHeight);
+const isMobileLayout = () => window.innerWidth <= 600 || (window.innerHeight <= 500 && window.innerWidth > window.innerHeight);
+
+// Set room code in options dropdown (mobile only, hidden on desktop via CSS)
+const optionsRoomCode = document.getElementById('options-room-code');
+if (optionsRoomCode) optionsRoomCode.textContent = `Room: ${code}`;
+
+// Hand drawer expand/collapse
+const handDrawer = document.getElementById('hand-drawer');
+const handDrawerToggle = document.getElementById('btn-hand-drawer-toggle');
+function collapseDrawer() {
+  if (!handDrawer) return;
+  handDrawer.classList.remove('expanded');
+  if (handDrawerToggle) handDrawerToggle.textContent = '⌃';
+}
+function expandDrawer() {
+  if (!handDrawer) return;
+  handDrawer.classList.add('expanded');
+  if (handDrawerToggle) handDrawerToggle.textContent = '⌄';
+}
+if (handDrawerToggle) {
+  handDrawerToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    handDrawer.classList.contains('expanded') ? collapseDrawer() : expandDrawer();
+  });
+}
+// Click outside expanded drawer to close it
+document.addEventListener('click', (e) => {
+  if (handDrawer && handDrawer.classList.contains('expanded')) {
+    if (!e.target.closest('#hand-drawer')) collapseDrawer();
+  }
+});
 
 function collapseScorecard() {
   if (isMobileLayout()) {
