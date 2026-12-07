@@ -623,8 +623,8 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
   .options-btn { font-size: 12px; padding: 3px 10px; }
 }
 
-/* ---------- Phone landscape: ≤ 760px wide ---------- */
-@media (max-width: 760px) {
+/* ---------- Phone landscape: short viewport (phones) or narrow screen ---------- */
+@media (max-width: 760px), (max-height: 500px) and (orientation: landscape) {
   /* Scorecard hidden by default, overlays as a drawer when open */
   .table-app {
     grid-template-columns: minmax(0, 1fr);

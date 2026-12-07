@@ -759,7 +759,7 @@ document.getElementById('btn-discard-confirm').addEventListener('click', () => {
 });
 const appEl = document.getElementById('app');
 const scoreTabBtn = document.getElementById('btn-score-tab');
-const isMobileLayout = () => window.innerWidth <= 760;
+const isMobileLayout = () => window.innerWidth <= 760 || (window.innerHeight <= 500 && window.innerWidth > window.innerHeight);
 
 function collapseScorecard() {
   if (isMobileLayout()) {
