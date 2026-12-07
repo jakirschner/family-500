@@ -1090,7 +1090,7 @@ if (typeof Sortable !== 'undefined') {
       ghostClass: 'sortable-ghost',
       chosenClass: 'sortable-chosen',
       dragClass: 'sortable-drag',
-      forceFallback: true,        // use CSS touch drag (not HTML5 DnD) — required for iOS
+      forceFallback: false,       // use native DnD on desktop (no lag); iOS auto-falls back to touch
       fallbackOnBody: false,      // keep ghost in container so coordinates stay viewport-relative
       fallbackTolerance: 8,       // px of movement before drag starts (taps stay as clicks)
       scroll: false,              // prevent any scroll offset from shifting ghost position

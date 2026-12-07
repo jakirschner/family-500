@@ -606,9 +606,11 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
 .sortable-ghost { opacity: 0.3; }
 .sortable-drag { z-index: 9999 !important; opacity: 0.9 !important; }
 
-/* Scorecard width grows with text size on desktop */
-body[data-fontsize="large"] .table-app:not(.scorecard-collapsed) { grid-template-columns: minmax(0, 1fr) 350px; }
-body[data-fontsize="xlarge"] .table-app:not(.scorecard-collapsed) { grid-template-columns: minmax(0, 1fr) 390px; }
+/* Scorecard width grows with text size on desktop only (scoped to avoid overriding mobile 1fr) */
+@media (min-width: 601px) {
+  body[data-fontsize="large"] .table-app:not(.scorecard-collapsed) { grid-template-columns: minmax(0, 1fr) 350px; }
+  body[data-fontsize="xlarge"] .table-app:not(.scorecard-collapsed) { grid-template-columns: minmax(0, 1fr) 390px; }
+}
 
 /* ---------- Tablet: 761–820px landscape ---------- */
 @media (max-width: 820px) {
@@ -695,7 +697,7 @@ body[data-fontsize="xlarge"] .table-app:not(.scorecard-collapsed) { grid-templat
   }
   body[data-fontsize="xlarge"] .bid-panel { font-size: 15px; padding: 5px 12px; }
   body[data-fontsize="xlarge"] .trick-counters { font-size: 17px; }
-  body[data-fontsize="xlarge"] .top-right { flex-basis: 100%; justify-content: flex-end; }
+  body[data-fontsize="xlarge"] .top-right { flex-basis: 100%; justify-content: center; }
   body[data-fontsize="xlarge"] .options-btn { font-size: 15px; }
 
   /* Table area: flex, centers the trick cross; padding-bottom reserves space for fixed drawer.
