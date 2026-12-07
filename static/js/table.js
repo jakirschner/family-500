@@ -154,6 +154,7 @@ let isDragging = false;     // true while Sortable drag is in progress
 let newKittyCardIds = new Set();  // card IDs just added from kitty (for flash animation)
 let firstBidToastEl = null;       // reference to the dismissable "you bid first" toast
 let lastTrickPromptHandId = null;  // hand_id we've already shown the last-trick prompt for
+let discardAutoExpandedHand = null; // hand_id for which we've already auto-expanded drawer
 let prevTotalTricks = 0;    // for detecting newly taken tricks
 let prevLastWinnerSeat = null;  // for detecting trick-taker toasts
 const layDownModalShownHands = new Set();  // 'seat:hand_id' already shown lay-down popup
@@ -593,7 +594,12 @@ function renderHand() {
   if (handDrawer) {
     const isKitty = (state.my_hand || []).length > 10;
     handDrawer.classList.toggle('has-kitty', isKitty);
-    document.documentElement.style.setProperty('--drawer-height', isKitty ? '145px' : '100px');
+    document.documentElement.style.setProperty('--drawer-height', isKitty ? '175px' : '130px');
+    // Auto-expand drawer once when entering discard phase so all 15 cards are accessible
+    if (isMobileLayout && isMobileLayout() && isMyDiscardTurn() && discardAutoExpandedHand !== state.hand_id) {
+      discardAutoExpandedHand = state.hand_id;
+      expandDrawer();
+    }
   }
   updateHandOrder(state.my_hand);
   const cardById = new Map(state.my_hand.map(c => [cardKey(c), c]));
@@ -1081,9 +1087,10 @@ if (typeof Sortable !== 'undefined') {
       ghostClass: 'sortable-ghost',
       chosenClass: 'sortable-chosen',
       dragClass: 'sortable-drag',
-      forceFallback: true,        // use CSS touch drag (not HTML5 DnD) — fixes mobile ghost
-      fallbackOnBody: true,       // ghost appended to body, not clipped container
+      forceFallback: true,        // use CSS touch drag (not HTML5 DnD) — required for iOS
+      fallbackOnBody: false,      // keep ghost in container so coordinates stay viewport-relative
       fallbackTolerance: 8,       // px of movement before drag starts (taps stay as clicks)
+      scroll: false,              // prevent any scroll offset from shifting ghost position
       onStart: () => { isDragging = true; },
       onEnd: () => {
         isDragging = false;

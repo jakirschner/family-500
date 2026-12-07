@@ -642,7 +642,7 @@ body[data-fontsize="xlarge"] .options-room-code { font-size: 18px; }
     font-size: 11px; padding: 10px 4px;
   }
 
-  /* Compact top bar */
+  /* Compact top bar — locked to these sizes regardless of text-size setting */
   .top-bar { padding: 0 8px; }
   .trick-counters { font-size: 15px; }
   .bid-panel { font-size: 12px; padding: 4px 10px; }
@@ -651,6 +651,13 @@ body[data-fontsize="xlarge"] .options-room-code { font-size: 18px; }
   .options-dropdown { min-width: 160px; }
   .options-dropdown button { font-size: 14px; padding: 8px 14px; }
   .options-room-code { display: block; }
+  /* Cancel large/xlarge overrides for top-bar items on mobile */
+  body[data-fontsize="large"] .bid-panel { font-size: 12px; padding: 4px 10px; }
+  body[data-fontsize="xlarge"] .bid-panel { font-size: 12px; padding: 4px 10px; }
+  body[data-fontsize="large"] .trick-counters { font-size: 15px; }
+  body[data-fontsize="xlarge"] .trick-counters { font-size: 15px; }
+  body[data-fontsize="large"] .options-btn { font-size: 14px; }
+  body[data-fontsize="xlarge"] .options-btn { font-size: 14px; }
 
   /* Table area: flex, centers the trick cross; padding-bottom reserves space for fixed drawer.
      env(safe-area-inset-bottom) added so iPhone home indicator doesn't shrink the available space. */
@@ -705,22 +712,24 @@ body[data-fontsize="xlarge"] .options-room-code { font-size: 18px; }
   .turn-status.mine { font-size: 15px !important; }
   .center-take-trick { font-size: 10px !important; letter-spacing: 0 !important; }
 
-  /* Drawer container: always fixed to viewport bottom */
+  /* Drawer container: always fixed to viewport bottom, flex column so toggle is in-flow */
   .hand-drawer {
     position: fixed;
     bottom: 0; left: 0; right: 0;
     z-index: 10;
     background: rgba(0,0,0,0.3);
     border-radius: 12px 12px 0 0;
-    padding: 10px 8px 10px;
+    padding: 6px 8px 10px;
+    display: flex;
+    flex-direction: column;
     overflow: visible;
   }
 
-  /* Toggle button */
+  /* Toggle button: flex item aligned to right, no absolute positioning (unreliable on iOS) */
   .hand-drawer-toggle {
     display: flex;
-    position: absolute;
-    right: 8px; top: 8px;
+    align-self: flex-end;
+    flex-shrink: 0;
     width: 32px; height: 32px;
     background: rgba(255,255,255,0.15);
     border: 1px solid rgba(255,255,255,0.3);
@@ -729,6 +738,7 @@ body[data-fontsize="xlarge"] .options-room-code { font-size: 18px; }
     font-size: 16px;
     align-items: center; justify-content: center;
     cursor: pointer;
+    margin-bottom: 2px;
     z-index: 5;
   }
 
@@ -763,13 +773,13 @@ body[data-fontsize="xlarge"] .options-room-code { font-size: 18px; }
     padding: 4px 5px;
   }
 
-  /* Expanded: larger panel, 2-row wrap */
+  /* Expanded: larger panel, 2-row wrap (no large top padding needed — toggle is in-flow) */
   .hand-drawer.expanded {
     z-index: 20;
     background: var(--felt-dark);
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -6px 28px rgba(0,0,0,0.6);
-    padding: 40px 10px 12px;
+    padding: 6px 10px 12px;
     overflow: visible;
   }
   .hand-drawer.expanded .you-badge { display: inline-block; margin-bottom: 8px; font-size: 10px; }
