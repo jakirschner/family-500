@@ -589,6 +589,12 @@ function renderHand() {
   const container = document.getElementById('hand-bottom');
   container.innerHTML = '';
   if (!state.my_seat) return;
+  // Keep drawer pinned to viewport bottom; adjust table-area padding to match drawer height
+  if (handDrawer) {
+    const isKitty = (state.my_hand || []).length > 10;
+    handDrawer.classList.toggle('has-kitty', isKitty);
+    document.documentElement.style.setProperty('--drawer-height', isKitty ? '145px' : '100px');
+  }
   updateHandOrder(state.my_hand);
   const cardById = new Map(state.my_hand.map(c => [cardKey(c), c]));
   const handIds = new Set(cardById.keys());

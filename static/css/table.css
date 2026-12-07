@@ -586,6 +586,11 @@ body[data-fontsize="xlarge"] .team-total { font-size: 29px; }
 body[data-fontsize="xlarge"] .turn-status { font-size: 15px; white-space: normal; }
 body[data-fontsize="xlarge"] .badge { font-size: 15px; }
 
+body[data-fontsize="large"] .options-btn { font-size: 15px; }
+body[data-fontsize="large"] .options-dropdown button { font-size: 16px; }
+body[data-fontsize="xlarge"] .options-btn { font-size: 17px; }
+body[data-fontsize="xlarge"] .options-dropdown button { font-size: 18px; }
+
 /* ---------- Tablet: 761–820px landscape ---------- */
 @media (max-width: 820px) {
   /* Narrow the scorecard */
@@ -640,32 +645,28 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
   .trick-counters { font-size: 15px; }
   .bid-panel { font-size: 12px; padding: 4px 10px; }
   .top-right #room-code { display: none; }
-  .options-btn { font-size: 12px; padding: 3px 8px; }
+  .options-btn { font-size: 14px; padding: 4px 10px; }
   .options-dropdown { min-width: 160px; }
-  .options-dropdown button { font-size: 13px; padding: 8px 14px; }
+  .options-dropdown button { font-size: 14px; padding: 8px 14px; }
   .options-room-code { display: block; }
 
-  /* Table area: 2-row grid — trick area on top, hand drawer below */
+  /* Table area: flex, centers the trick cross; padding-bottom reserves space for fixed drawer */
   .table-area {
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr auto;
-    padding: 6px 8px 0;
-    gap: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 8px;
+    padding-bottom: var(--drawer-height, 100px);
     overflow: visible;
   }
   .table-area > .pos-top,
   .table-area > .pos-left,
   .table-area > .pos-right { display: none; }
 
-  /* Trick area: centered in the top row */
+  /* Trick area: centered by parent flex */
   .trick-area {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
     --slot: 80px;
     gap: 4px;
-    align-self: center;
-    justify-self: center;
   }
 
   /* Trick slot: flex column so player name stacks above card */
@@ -701,18 +702,11 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
   .turn-status.mine { font-size: 15px !important; }
   .center-take-trick { font-size: 10px !important; letter-spacing: 0 !important; }
 
-  /* Hand drawer: row 2, anchored to bottom */
-  .table-area > .hand-drawer {
-    grid-column: 1;
-    grid-row: 2;
-    align-self: end;
-    justify-self: stretch;
-    width: 100%;
-  }
-
-  /* Drawer container */
+  /* Drawer container: always fixed to viewport bottom */
   .hand-drawer {
-    position: relative;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 10;
     background: rgba(0,0,0,0.3);
     border-radius: 12px 12px 0 0;
     padding: 10px 8px 10px;
@@ -739,7 +733,7 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
   .hand-drawer .pos-bottom { overflow: visible; }
   .hand-drawer .you-badge { display: none; }
 
-  /* Collapsed: single-row fan */
+  /* Collapsed: single-row fan of larger cards (rank + suit both visible) */
   .hand-drawer:not(.expanded) .hand {
     display: flex;
     flex-wrap: nowrap;
@@ -747,18 +741,27 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
     overflow: visible;
   }
   .hand-drawer:not(.expanded) .hand .card {
-    width: 48px;
-    margin-left: -18px;
-    padding: 4px 6px;
-    border-radius: 6px;
+    width: 56px;
+    margin-left: -22px;
+    padding: 5px 7px;
+    border-radius: 7px;
   }
   .hand-drawer:not(.expanded) .hand .card:first-child { margin-left: 0; }
-  .hand-drawer:not(.expanded) .hand .card.selected { transform: translateY(-22px); }
+  .hand-drawer:not(.expanded) .hand .card.selected { transform: translateY(-24px); }
 
-  /* Expanded: fixed panel, 2-row wrap */
+  /* Kitty phase (15 cards): 2-row wrap so they don't overflow */
+  .hand-drawer.has-kitty:not(.expanded) .hand {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .hand-drawer.has-kitty:not(.expanded) .hand .card {
+    width: 42px;
+    margin-left: 0 !important;
+    padding: 4px 5px;
+  }
+
+  /* Expanded: larger panel, 2-row wrap */
   .hand-drawer.expanded {
-    position: fixed;
-    bottom: 0; left: 0; right: 0;
     z-index: 20;
     background: var(--felt-dark);
     border-radius: 16px 16px 0 0;
@@ -817,6 +820,6 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
   }
   @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
     .hand-drawer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-    .hand-drawer.expanded { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+    .hand-drawer.expanded { padding-bottom: max(40px, env(safe-area-inset-bottom)); }
   }
 }
