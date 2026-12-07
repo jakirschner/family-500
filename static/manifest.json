@@ -4,7 +4,7 @@
   "description": "Multiplayer 500 card game — family edition",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#084c2d",
   "theme_color": "#084c2d",
   "icons": [

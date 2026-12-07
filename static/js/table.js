@@ -1031,6 +1031,10 @@ if (typeof Sortable !== 'undefined') {
       ghostClass: 'sortable-ghost',
       chosenClass: 'sortable-chosen',
       dragClass: 'sortable-drag',
+      forceFallback: true,        // use CSS touch drag (not HTML5 DnD) — fixes mobile ghost
+      fallbackTolerance: 5,       // px of movement before drag starts
+      delay: 200,                 // ms hold before drag commits
+      delayOnTouchOnly: true,     // desktop drag is instant; touch waits for tap to resolve
       onStart: () => { isDragging = true; },
       onEnd: () => {
         isDragging = false;
@@ -1049,4 +1053,9 @@ if (typeof Sortable !== 'undefined') {
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js');
+}
+
+// Lock to landscape on mobile once inside the game
+if (screen.orientation && screen.orientation.lock) {
+  screen.orientation.lock('landscape').catch(() => {});
 }
