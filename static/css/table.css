@@ -625,22 +625,12 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
 
 /* ---------- Phone landscape: ≤ 760px wide ---------- */
 @media (max-width: 760px) {
-  /* Collapse scorecard — full width for the table */
+  /* Scorecard hidden by default, overlays as a drawer when open */
   .table-app {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 38px minmax(0, 1fr);
   }
   .table-app .scorecard { display: none; }
-  .table-app.scorecard-open .scorecard { display: flex; }
-  .table-app.scorecard-open {
-    grid-template-columns: minmax(0, 1fr) 240px;
-    grid-template-rows: 38px minmax(0, 1fr);
-  }
-
-  /* Score tab always visible on mobile */
-  #btn-score-tab { display: block !important; font-size: 11px; padding: 10px 4px; }
-
-  /* Scorecard overlays as a drawer from the right */
   .table-app.scorecard-open .scorecard {
     display: flex;
     position: fixed;
@@ -649,7 +639,9 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
     z-index: 90;
     box-shadow: -4px 0 20px rgba(0,0,0,0.4);
   }
-  .table-app.scorecard-open { grid-template-columns: minmax(0, 1fr); }
+
+  /* Score tab always visible so they can open it */
+  #btn-score-tab { display: block !important; font-size: 11px; padding: 10px 4px; }
 
   /* Compact top bar */
   .top-bar { padding: 0 8px; }
@@ -660,29 +652,66 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
   .options-dropdown { min-width: 150px; }
   .options-dropdown button { font-size: 13px; padding: 8px 14px; }
 
-  /* Tighter table */
+  /* ---- Two-panel mobile layout: hand LEFT, trick area RIGHT ---- */
   .table-area {
-    grid-template-columns: 56px minmax(0, 1fr) 56px;
-    padding: 2px 4px;
-    gap: 2px;
+    grid-template-columns: 1fr 152px;
+    grid-template-rows: 1fr;
+    padding: 6px 8px;
+    gap: 8px;
+    align-items: stretch;
   }
 
-  /* Trick slots */
-  .trick-area { --slot: clamp(48px, 8vw, 68px); gap: 2px; }
+  /* Hide opponent seats entirely */
+  .table-area > .pos-top,
+  .table-area > .pos-left,
+  .table-area > .pos-right { display: none; }
 
-  /* Cards — big enough to tap comfortably */
-  .card {
-    width: clamp(40px, 7vw, 56px);
-    padding: 4px 5px;
-    border-radius: 6px;
+  /* Player hand fills left column */
+  .table-area > .pos-bottom {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    overflow: hidden;
   }
-  .card .rank { font-size: clamp(13px, 2.2vw, 17px); }
-  .card .suit { font-size: clamp(18px, 3vw, 23px); margin-top: 2px; }
-  .hand .card { margin-left: -16px; }
 
-  /* Smaller card backs */
-  .card-back { width: 22px; height: 32px; }
-  .hand-back.vertical .card-back { width: 32px; height: 12px; }
+  /* Trick area fills right column */
+  .trick-area {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    --slot: 44px;
+    gap: 3px;
+    align-self: center;
+    justify-self: center;
+  }
+
+  /* Player's cards — large enough to tap */
+  .card { width: 52px; padding: 4px 6px; border-radius: 6px; }
+  .card .rank { font-size: 15px; }
+  .card .suit { font-size: 20px; margin-top: 2px; }
+  .hand .card { margin-left: -14px; }
+  .hand { overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+
+  /* Compact cards inside trick slots */
+  .trick-slot .card {
+    width: 34px !important;
+    padding: 3px 4px !important;
+    border-radius: 5px !important;
+    cursor: default !important;
+  }
+  .trick-slot .card .rank { font-size: 11px; }
+  .trick-slot .card .suit { font-size: 14px; margin-top: 1px; }
+  .trick-slot .card:hover { transform: none !important; }
+
+  /* Compact take-trick button */
+  .center-take-trick { font-size: 9px !important; letter-spacing: 0 !important; }
+
+  /* Turn status text */
+  .turn-status { font-size: 11px !important; }
+  .turn-status.mine { font-size: 14px !important; }
 
   /* Badges */
   .badge { font-size: 10px; padding: 3px 8px; }
@@ -706,10 +735,10 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
   .seat-btns { min-width: 260px; }
   .seat-btns button { padding: 16px; font-size: 16px; }
 
-  /* Toasts don't obscure cards */
+  /* Toasts and modals clear the top bar */
   .toast-container { top: 48px; }
-  .kitty-modal { top: 52px; }
-  #bid-modal { top: 48px; }
+  .kitty-modal { top: 48px; left: 50%; transform: translateX(-50%); }
+  #bid-modal { top: 48px; left: 8px; }
 }
 
 /* Safe area insets for iPhone notch/home bar */
