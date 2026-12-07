@@ -1032,9 +1032,8 @@ if (typeof Sortable !== 'undefined') {
       chosenClass: 'sortable-chosen',
       dragClass: 'sortable-drag',
       forceFallback: true,        // use CSS touch drag (not HTML5 DnD) — fixes mobile ghost
-      fallbackTolerance: 5,       // px of movement before drag starts
-      delay: 200,                 // ms hold before drag commits
-      delayOnTouchOnly: true,     // desktop drag is instant; touch waits for tap to resolve
+      fallbackOnBody: true,       // ghost appended to body, not clipped container
+      fallbackTolerance: 8,       // px of movement before drag starts (taps stay as clicks)
       onStart: () => { isDragging = true; },
       onEnd: () => {
         isDragging = false;

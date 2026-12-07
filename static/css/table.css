@@ -667,6 +667,9 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
   .table-area > .pos-left,
   .table-area > .pos-right { display: none; }
 
+  /* Allow cards to lift above containers without clipping */
+  .table-area { overflow: visible; }
+
   /* Player hand fills left column */
   .table-area > .pos-bottom {
     grid-column: 1;
@@ -676,7 +679,8 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
     align-items: center;
     justify-content: center;
     gap: 6px;
-    overflow: hidden;
+    overflow: visible;
+    padding-top: 32px; /* room for selected card lift */
   }
 
   /* Trick area fills right column */
@@ -694,7 +698,7 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
   .card .rank { font-size: 15px; }
   .card .suit { font-size: 20px; margin-top: 2px; }
   .hand .card { margin-left: -14px; }
-  .hand { overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+  .hand { max-width: 100%; padding-bottom: 2px; }
 
   /* Compact cards inside trick slots */
   .trick-slot .card {
