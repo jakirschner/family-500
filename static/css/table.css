@@ -650,13 +650,14 @@ body[data-fontsize="xlarge"] .options-dropdown button { font-size: 18px; }
   .options-dropdown button { font-size: 14px; padding: 8px 14px; }
   .options-room-code { display: block; }
 
-  /* Table area: flex, centers the trick cross; padding-bottom reserves space for fixed drawer */
+  /* Table area: flex, centers the trick cross; padding-bottom reserves space for fixed drawer.
+     env(safe-area-inset-bottom) added so iPhone home indicator doesn't shrink the available space. */
   .table-area {
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 6px 8px;
-    padding-bottom: var(--drawer-height, 100px);
+    padding-bottom: calc(var(--drawer-height, 100px) + env(safe-area-inset-bottom, 0px));
     overflow: visible;
   }
   .table-area > .pos-top,
@@ -742,7 +743,7 @@ body[data-fontsize="xlarge"] .options-dropdown button { font-size: 18px; }
   }
   .hand-drawer:not(.expanded) .hand .card {
     width: 56px;
-    margin-left: -22px;
+    margin-left: -24px;  /* -24px so 10 cards = 56+9×32=344px, fits 375px+ screens */
     padding: 5px 7px;
     border-radius: 7px;
   }
@@ -810,6 +811,11 @@ body[data-fontsize="xlarge"] .options-dropdown button { font-size: 18px; }
   /* Toasts and floating modals */
   .toast-container { top: 48px; }
   .kitty-modal { top: 48px; left: 50%; transform: translateX(-50%); }
+
+  /* Landscape phones: short viewport — shrink trick slots so they fit */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .trick-area { --slot: 62px; }
+  }
 }
 
 /* Safe area insets for iPhone notch/home bar */
@@ -819,7 +825,8 @@ body[data-fontsize="xlarge"] .options-dropdown button { font-size: 18px; }
     padding-right: max(16px, env(safe-area-inset-right));
   }
   @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+    /* Drawer needs padding for iPhone home bar; table-area padding-bottom also adds this offset */
     .hand-drawer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-    .hand-drawer.expanded { padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+    .hand-drawer.expanded { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   }
 }
