@@ -36,6 +36,19 @@
       {% endif %}
       <button type="submit">Join table</button>
     </form>
+
+    <div style="text-align:center; margin-top:20px;">
+      <button onclick="refreshApp()" style="background:none; border:none; color:#888; font-size:13px; cursor:pointer; padding:4px 8px;">↻ Refresh app</button>
+    </div>
   </main>
+  <script>
+    async function refreshApp() {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.update()));
+      }
+      location.reload(true);
+    }
+  </script>
 </body>
 </html>
