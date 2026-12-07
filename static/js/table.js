@@ -810,10 +810,13 @@ if (handDrawerToggle) {
     handDrawer.classList.contains('expanded') ? collapseDrawer() : expandDrawer();
   });
 }
-// Click outside expanded drawer to close it
+// Click outside expanded drawer to close it.
+// Use composedPath() so the check still works if the click handler rebuilt the DOM
+// (e.g. selecting a discard card re-renders the hand, detaching e.target before we check).
 document.addEventListener('click', (e) => {
   if (handDrawer && handDrawer.classList.contains('expanded')) {
-    if (!e.target.closest('#hand-drawer')) collapseDrawer();
+    const path = e.composedPath ? e.composedPath() : [e.target];
+    if (!path.includes(handDrawer)) collapseDrawer();
   }
 });
 
