@@ -59,6 +59,7 @@ html, body.table-body { height: 100%; overflow: hidden; }
   grid-template-rows: 44px minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr) 310px;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 .top-bar { grid-column: 1 / span 2; }
@@ -647,7 +648,7 @@ body[data-fontsize="xlarge"] .badge { font-size: 15px; }
   .top-bar { padding: 0 8px; }
   .trick-counters { font-size: 14px; }
   .bid-panel { font-size: 12px; padding: 4px 10px; }
-  .top-right #room-code { display: none; }
+  .top-right #room-code { font-size: 11px; padding: 3px 8px; letter-spacing: 0; }
   .options-btn { font-size: 12px; padding: 3px 8px; }
   .options-dropdown { min-width: 150px; }
   .options-dropdown button { font-size: 13px; padding: 8px 14px; }

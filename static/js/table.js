@@ -1046,3 +1046,7 @@ if (typeof Sortable !== 'undefined') {
     });
   }
 }
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js');
+}

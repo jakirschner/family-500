@@ -1,6 +1,6 @@
 import os
 import random
-from flask import Flask, render_template, request, redirect, url_for, abort, session, jsonify
+from flask import Flask, render_template, request, redirect, url_for, abort, session, jsonify, send_from_directory
 from flask_socketio import SocketIO, emit, join_room, leave_room
 
 from rooms import store, deal_new_hand, Player, TEAM_OF, SEATS, next_unplayed
@@ -12,6 +12,14 @@ JOIN_PASSCODE = os.environ.get('JOIN_PASSCODE', '')
 
 socketio = SocketIO(app, cors_allowed_origins='*', async_mode='eventlet')
 
+
+@app.route('/sw.js')
+def sw():
+    return send_from_directory(app.static_folder, 'sw.js', mimetype='application/javascript')
+
+@app.route('/manifest.json')
+def manifest():
+    return send_from_directory(app.static_folder, 'manifest.json', mimetype='application/manifest+json')
 
 @app.route('/')
 def lobby():
