@@ -54,6 +54,7 @@ class Room:
     discarded: list = field(default_factory=list)  # winning bidder's discards (5 cards)
     laid_down: dict = field(default_factory=dict)       # seat -> list[card] (shown face-up)
     last_trick_winner_seat: str | None = None           # seat that clicked take_trick
+    target: int = 1000
 
     def seat_of(self, sid):
         p = self.players.get(sid)
@@ -91,6 +92,7 @@ class Room:
             'discards_count': len(self.discarded),
             'laid_down': dict(self.laid_down),
             'last_trick_winner_seat': self.last_trick_winner_seat,
+            'target': self.target,
         }
 
 

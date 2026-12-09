@@ -425,9 +425,9 @@ def on_end_hand(data):
     room.dealer = SEATS[(SEATS.index(room.dealer) + 1) % 4] if room.dealer else 'S'
     _broadcast_state(room)
     winner = None
-    if room.score['NS'] >= 1000:
+    if room.score['NS'] >= room.target:
         winner = 'NS'
-    elif room.score['EW'] >= 1000:
+    elif room.score['EW'] >= room.target:
         winner = 'EW'
     if winner:
         seats_map = {s: p.name for s, p in room.by_seat().items()}
@@ -519,6 +519,23 @@ def on_review_last_trick(data):
         'taker': room.last_trick_taker,
         'can_undo': bool(room.last_trick_taker) and not room.trick,
     })
+
+
+@socketio.on('set_target')
+def on_set_target(data):
+    code = (data or {}).get('code', '').upper()
+    target = (data or {}).get('target')
+    room = store.get(code)
+    if not room:
+        return
+    seat = room.seat_of(request.sid)
+    if seat != 'N':
+        emit('error_msg', {'msg': 'Only the scorekeeper can change the game target.'})
+        return
+    if target not in (500, 1000):
+        return
+    room.target = target
+    _broadcast_state(room)
 
 
 @socketio.on('disconnect')

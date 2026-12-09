@@ -143,6 +143,11 @@ optionsBtn.addEventListener('click', (e) => {
 document.addEventListener('click', () => optionsDropdown.classList.remove('show'));
 optionsDropdown.addEventListener('click', () => optionsDropdown.classList.remove('show'));
 
+document.getElementById('btn-toggle-target').addEventListener('click', () => {
+  const newTarget = (state && state.target) === 500 ? 1000 : 500;
+  socket.emit('set_target', { code, target: newTarget });
+});
+
 let state = null;
 let selectedCardId = null;
 let selectedDiscards = new Set();  // card ids selected for discard (up to 5)
@@ -468,6 +473,14 @@ function renderTakeButtons() {
   const endHand = document.getElementById('btn-end-hand');
   if (endHand) endHand.style.display = state.my_seat === state.scorekeeper ? '' : 'none';
 
+  const toggleTarget = document.getElementById('btn-toggle-target');
+  if (toggleTarget) {
+    const isScorekeeper = state.my_seat === state.scorekeeper;
+    toggleTarget.style.display = isScorekeeper ? '' : 'none';
+    const target = state.target || 1000;
+    toggleTarget.textContent = target === 1000 ? 'Game to 500' : 'Game to 1000';
+  }
+
   // Lay down / recall buttons
   const layDownBtn = document.getElementById('btn-lay-down');
   const recallLayDownBtn = document.getElementById('btn-recall-lay-down');
@@ -661,7 +674,8 @@ function renderTrick() {
     if (p !== 'bottom' && state.my_seat) {
       const nameEl = document.createElement('div');
       nameEl.className = 'trick-player-name';
-      nameEl.textContent = nameOf(seat);
+      const dealerMark = seat === state.dealer ? ' · D' : '';
+      nameEl.textContent = nameOf(seat) + dealerMark;
       slot.appendChild(nameEl);
     }
 
@@ -679,7 +693,7 @@ function renderTrick() {
     } else {
       const label = document.createElement('span');
       label.className = 'seat-label';
-      label.textContent = seat;
+      label.textContent = seat === state.dealer ? seat + ' · D' : seat;
       slot.appendChild(label);
     }
   }
@@ -690,7 +704,10 @@ function renderScorecard() {
   const ew = state.score.EW || 0;
   document.getElementById('total-ns').textContent = ns;
   document.getElementById('total-ew').textContent = ew;
-  const nsWon = ns >= 1000, ewWon = ew >= 1000;
+  const target = state.target || 1000;
+  const targetEl = document.getElementById('score-target');
+  if (targetEl) targetEl.textContent = `first to ${target}`;
+  const nsWon = ns >= target, ewWon = ew >= target;
   document.querySelector('.team-total.ns').classList.toggle('winner', nsWon);
   document.querySelector('.team-total.ew').classList.toggle('winner', ewWon);
   const body = document.getElementById('score-body');
@@ -838,8 +855,12 @@ function expandScorecard() {
     scoreTabBtn.style.display = 'none';
   }
 }
-// Auto-collapse on mobile
-if (isMobileLayout()) appEl.classList.remove('scorecard-open');
+// Auto-collapse on mobile and tablet
+if (isMobileLayout() || (window.innerWidth <= 820 && window.innerWidth > 600)) {
+  appEl.classList.remove('scorecard-open');
+  appEl.classList.add('scorecard-collapsed');
+  if (!isMobileLayout()) scoreTabBtn.style.display = '';  // show score tab on tablet
+}
 
 document.getElementById('btn-collapse-score').addEventListener('click', collapseScorecard);
 scoreTabBtn.addEventListener('click', expandScorecard);
