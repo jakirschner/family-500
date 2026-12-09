@@ -608,8 +608,8 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
 .sortable-ghost { opacity: 0.3; }
 .sortable-drag { z-index: 9999 !important; opacity: 0.9 !important; }
 
-/* Scorecard width grows with text size on desktop only (scoped to avoid overriding mobile 1fr) */
-@media (min-width: 601px) {
+/* Scorecard width grows with text size on desktop only */
+@media (min-width: 1025px) {
   body[data-fontsize="large"] .table-app:not(.scorecard-collapsed) { grid-template-columns: minmax(0, 1fr) 350px; }
   body[data-fontsize="xlarge"] .table-app:not(.scorecard-collapsed) { grid-template-columns: minmax(0, 1fr) 390px; }
 }

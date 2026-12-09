@@ -856,8 +856,8 @@ function expandScorecard() {
     scoreTabBtn.style.display = 'none';
   }
 }
-// Auto-collapse on mobile and tablet
-if (isMobileLayout() || (window.innerWidth <= 820 && window.innerWidth > 600)) {
+// Auto-collapse on mobile and tablet (≤1024px)
+if (isMobileLayout() || (window.innerWidth <= 1024 && window.innerWidth > 600)) {
   appEl.classList.remove('scorecard-open');
   appEl.classList.add('scorecard-collapsed');
   if (!isMobileLayout()) scoreTabBtn.style.display = '';  // show score tab on tablet
