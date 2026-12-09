@@ -242,6 +242,8 @@ socket.on('game_won', ({ winner, scores, seats }) => {
       'Some would call that a learning experience 📚',
       'The important thing is you had fun. Right? 😅',
       'Your ancestors are watching. They\'re concerned 👀',
+      'The sick dog did not get better.',
+      'If only you had a partner…',
     ];
     message.textContent = snark[Math.floor(Math.random() * snark.length)];
   }
