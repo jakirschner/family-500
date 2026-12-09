@@ -453,7 +453,7 @@ function renderTakeButtons() {
   const full = state.trick && Object.keys(state.trick).length === 4;
   // Bottom-bar take trick: hidden (we use the center button now)
   const takeTrick = document.getElementById('btn-take-trick');
-  if (takeTrick) takeTrick.style.display = 'none';
+  if (takeTrick) takeTrick.classList.add('js-hidden');
   // Center take-trick button
   const centerTake = document.getElementById('center-take-trick');
   if (centerTake) centerTake.classList.toggle('show', !!full);
@@ -479,22 +479,22 @@ function renderTakeButtons() {
   if (redeal) {
     const canRedeal = handIsDealt() && !state.bid && !anyCardPlayedThisHand()
                       && !inDiscardPhase() && state.my_seat === state.dealer;
-    redeal.style.display = canRedeal ? '' : 'none';
+    redeal.classList.toggle('js-hidden', !canRedeal);
   }
   const rd = document.getElementById('btn-review-discards');
   if (rd) {
     const canReview = !!(state.bid && state.my_seat === state.bid.seat
                          && (state.discards_count || 0) > 0
                          && !anyCardPlayedThisHand());
-    rd.style.display = canReview ? '' : 'none';
+    rd.classList.toggle('js-hidden', !canReview);
   }
   const endHand = document.getElementById('btn-end-hand');
-  if (endHand) endHand.style.display = state.my_seat === state.scorekeeper ? '' : 'none';
+  if (endHand) endHand.classList.toggle('js-hidden', state.my_seat !== state.scorekeeper);
 
   const toggleTarget = document.getElementById('btn-toggle-target');
   if (toggleTarget) {
     const isScorekeeper = state.my_seat === state.scorekeeper;
-    toggleTarget.style.display = isScorekeeper ? '' : 'none';
+    toggleTarget.classList.toggle('js-hidden', !isScorekeeper);
     const target = state.target || 1000;
     toggleTarget.textContent = target === 1000 ? 'Game to 500' : 'Game to 1000';
   }
@@ -504,8 +504,8 @@ function renderTakeButtons() {
   const recallLayDownBtn = document.getElementById('btn-recall-lay-down');
   if (layDownBtn && recallLayDownBtn) {
     const myLaidDown = !!(state.laid_down && state.my_seat && state.laid_down[state.my_seat]);
-    layDownBtn.style.display = (canPlayCards() && !myLaidDown) ? '' : 'none';
-    recallLayDownBtn.style.display = myLaidDown ? '' : 'none';
+    layDownBtn.classList.toggle('js-hidden', !(canPlayCards() && !myLaidDown));
+    recallLayDownBtn.classList.toggle('js-hidden', !myLaidDown);
   }
 }
 
