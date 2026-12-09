@@ -824,6 +824,8 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
     gap: 2px;
   }
   .trick-slot .seat-label { position: static; font-size: 11px; }
+  body[data-fontsize="large"] .trick-slot .seat-label { font-size: 13px; }
+  body[data-fontsize="xlarge"] .trick-slot .seat-label { font-size: 15px; }
   .trick-player-name {
     display: block;
     font-size: 10px; font-weight: 600;
@@ -843,10 +845,16 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
   .trick-slot .card .suit { font-size: 21px; margin-top: 1px; }
   .trick-slot .card:hover { transform: none !important; }
 
-  /* Turn status + take-trick */
-  .turn-status { font-size: 12px !important; }
-  .turn-status.mine { font-size: 15px !important; }
-  .center-take-trick { font-size: 10px !important; letter-spacing: 0 !important; }
+  /* Turn status + take-trick: base sizes, then scale with text setting */
+  .turn-status { font-size: 12px; }
+  .turn-status.mine { font-size: 15px; }
+  .center-take-trick { font-size: 10px; letter-spacing: 0 !important; }
+  body[data-fontsize="large"] .turn-status { font-size: 14px; }
+  body[data-fontsize="large"] .turn-status.mine { font-size: 17px; }
+  body[data-fontsize="large"] .center-take-trick { font-size: 13px; }
+  body[data-fontsize="xlarge"] .turn-status { font-size: 16px; }
+  body[data-fontsize="xlarge"] .turn-status.mine { font-size: 19px; }
+  body[data-fontsize="xlarge"] .center-take-trick { font-size: 15px; }
 
   /* General card sizes (collapsed) */
   .card .rank { font-size: 15px; }
