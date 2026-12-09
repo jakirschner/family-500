@@ -294,14 +294,15 @@ html, body.table-body { height: 100%; overflow: hidden; }
 }
 
 .hand-back { display: flex; gap: 2px; }
-.hand-back.vertical { flex-direction: column; }
+.hand-back.vertical { flex-direction: row; overflow: visible; }
 .card-back {
   width: 28px; height: 40px;
   background: var(--card-back);
   border: 2px solid var(--card-back-accent);
   border-radius: 4px;
 }
-.hand-back.vertical .card-back { width: 40px; height: 16px; }
+.hand-back.vertical .card-back { width: 24px; height: 34px; margin-left: -14px; }
+.hand-back.vertical .card-back:first-child { margin-left: 0; }
 
 .hand {
   display: flex; gap: 0; flex-wrap: nowrap; justify-content: center;
@@ -344,8 +345,9 @@ html, body.table-body { height: 100%; overflow: hidden; }
   align-self: center; justify-self: center;
   display: grid;
   --slot: clamp(60px, 7vw, 88px);
-  grid-template-columns: var(--slot) var(--slot) var(--slot);
-  grid-template-rows: var(--slot) var(--slot) var(--slot);
+  --center: 100px;
+  grid-template-columns: var(--slot) var(--center) var(--slot);
+  grid-template-rows: var(--slot) var(--center) var(--slot);
   gap: 4px;
 }
 .trick-area > .pos-top    { grid-column: 2; grid-row: 1; }
@@ -623,8 +625,8 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
   /* Tighter table columns */
   .table-area { grid-template-columns: 70px minmax(0, 1fr) 70px; }
 
-  /* Smaller trick slots */
-  .trick-area { --slot: clamp(50px, 6vw, 76px); }
+  /* Smaller trick slots, keep center cell readable */
+  .trick-area { --slot: clamp(50px, 6vw, 76px); --center: 90px; }
 
   /* Scale cards down slightly */
   .card { width: clamp(48px, 6vw, 72px); }
