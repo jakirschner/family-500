@@ -810,7 +810,8 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
 
   /* Trick area: centered by parent flex */
   .trick-area {
-    --slot: 80px;
+    --slot: 95px;
+    --center: 90px;
     gap: 4px;
   }
 
@@ -834,12 +835,12 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
 
   /* Trick slot cards */
   .trick-slot .card {
-    width: 44px !important;
-    padding: 3px 5px !important;
-    border-radius: 5px !important;
+    width: 56px !important;
+    padding: 4px 6px !important;
+    border-radius: 6px !important;
   }
-  .trick-slot .card .rank { font-size: 13px; }
-  .trick-slot .card .suit { font-size: 17px; margin-top: 1px; }
+  .trick-slot .card .rank { font-size: 16px; }
+  .trick-slot .card .suit { font-size: 21px; margin-top: 1px; }
   .trick-slot .card:hover { transform: none !important; }
 
   /* Turn status + take-trick */
@@ -876,7 +877,7 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
 
   /* Landscape phones: short viewport — shrink trick slots so they fit */
   @media (max-height: 500px) and (orientation: landscape) {
-    .trick-area { --slot: 62px; }
+    .trick-area { --slot: 72px; --center: 80px; }
   }
 }
 
