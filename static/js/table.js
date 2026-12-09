@@ -889,6 +889,9 @@ document.getElementById('btn-take-trick').addEventListener('click', () => {
 document.getElementById('btn-review').addEventListener('click', () => {
   socket.emit('review_last_trick', { code });
 });
+document.getElementById('btn-exit-lobby').addEventListener('click', () => {
+  window.location.href = '/';
+});
 document.getElementById('btn-review-close').addEventListener('click', () => {
   document.getElementById('review-modal').classList.remove('show');
 });
