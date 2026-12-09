@@ -611,7 +611,7 @@ function renderHand() {
     handDrawer.classList.toggle('has-kitty', isKitty);
     document.documentElement.style.setProperty('--drawer-height', isKitty ? '175px' : '130px');
     // Auto-expand drawer once when entering discard phase so all 15 cards are accessible
-    if (isMobileLayout && isMobileLayout() && isMyDiscardTurn() && discardAutoExpandedHand !== state.hand_id) {
+    if (hasDrawer() && isMyDiscardTurn() && discardAutoExpandedHand !== state.hand_id) {
       discardAutoExpandedHand = state.hand_id;
       expandDrawer();
     }
@@ -805,6 +805,7 @@ document.getElementById('btn-discard-confirm').addEventListener('click', () => {
 const appEl = document.getElementById('app');
 const scoreTabBtn = document.getElementById('btn-score-tab');
 const isMobileLayout = () => window.innerWidth <= 600 || (window.innerHeight <= 500 && window.innerWidth > window.innerHeight);
+const hasDrawer = () => window.innerWidth <= 1024 || (window.innerHeight <= 500 && window.innerWidth > window.innerHeight);
 
 // Set room code in options dropdown (mobile only, hidden on desktop via CSS)
 const optionsRoomCode = document.getElementById('options-room-code');

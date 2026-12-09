@@ -640,6 +640,98 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
   .options-btn { font-size: 12px; padding: 3px 10px; }
 }
 
+/* ---------- Hand drawer: tablets and phones (≤1024px) ---------- */
+@media (max-width: 1024px), (max-height: 500px) and (orientation: landscape) {
+  /* Reserve space at bottom for fixed drawer */
+  .table-area {
+    padding-bottom: calc(var(--drawer-height, 130px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Drawer: fixed to viewport bottom */
+  .hand-drawer {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 10;
+    background: rgba(0,0,0,0.3);
+    border-radius: 12px 12px 0 0;
+    padding: 6px 8px 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  /* Toggle button: flex item aligned to right, no absolute positioning (unreliable on iOS) */
+  .hand-drawer-toggle {
+    display: flex;
+    align-self: flex-end;
+    flex-shrink: 0;
+    width: 32px; height: 32px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 10px;
+    color: rgba(255,255,255,0.9);
+    font-size: 16px;
+    align-items: center; justify-content: center;
+    cursor: pointer;
+    margin-bottom: 2px;
+    z-index: 5;
+  }
+
+  .hand-drawer .pos-bottom { overflow: visible; }
+  .hand-drawer .you-badge { display: none; }
+
+  /* Collapsed: single-row fan of larger cards (rank + suit both visible) */
+  .hand-drawer:not(.expanded) .hand {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    overflow: visible;
+  }
+  .hand-drawer:not(.expanded) .hand .card {
+    width: 56px;
+    margin-left: -24px;
+    padding: 5px 7px;
+    border-radius: 7px;
+  }
+  .hand-drawer:not(.expanded) .hand .card:first-child { margin-left: 0; }
+  .hand-drawer:not(.expanded) .hand .card.selected { transform: translateY(-24px); }
+
+  /* Kitty phase (15 cards): 2-row wrap so they don't overflow */
+  .hand-drawer.has-kitty:not(.expanded) .hand {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .hand-drawer.has-kitty:not(.expanded) .hand .card {
+    width: 42px;
+    margin-left: 0 !important;
+    padding: 4px 5px;
+  }
+
+  /* Expanded: larger panel, 2-row wrap */
+  .hand-drawer.expanded {
+    z-index: 20;
+    background: var(--felt-dark);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -6px 28px rgba(0,0,0,0.6);
+    padding: 6px 10px 12px;
+    overflow: visible;
+  }
+  .hand-drawer.expanded .you-badge { display: inline-block; margin-bottom: 8px; font-size: 10px; }
+  .hand-drawer.expanded .hand {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    overflow: visible;
+  }
+  .hand-drawer.expanded .hand .card {
+    margin-left: 0 !important;
+    width: 60px;
+    padding: 5px 7px;
+  }
+  .hand-drawer.expanded .hand .card.selected { transform: translateY(-24px); }
+}
+
 /* ---------- Mobile: portrait phones + landscape phones ---------- */
 @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
 
@@ -702,14 +794,14 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
   body[data-fontsize="xlarge"] .top-right { flex-basis: 100%; justify-content: center; }
   body[data-fontsize="xlarge"] .options-btn { font-size: 15px; }
 
-  /* Table area: flex, centers the trick cross; padding-bottom reserves space for fixed drawer.
-     env(safe-area-inset-bottom) added so iPhone home indicator doesn't shrink the available space. */
+  /* Table area: flex, centers the trick cross. padding-bottom inherited from ≤1024px drawer block;
+     re-stated here because the padding shorthand below would otherwise reset it. */
   .table-area {
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 6px 8px;
-    padding-bottom: calc(var(--drawer-height, 100px) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--drawer-height, 130px) + env(safe-area-inset-bottom, 0px));
     overflow: visible;
   }
   .table-area > .pos-top,
@@ -755,91 +847,6 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
   .turn-status.mine { font-size: 15px !important; }
   .center-take-trick { font-size: 10px !important; letter-spacing: 0 !important; }
 
-  /* Drawer container: always fixed to viewport bottom, flex column so toggle is in-flow */
-  .hand-drawer {
-    position: fixed;
-    bottom: 0; left: 0; right: 0;
-    z-index: 10;
-    background: rgba(0,0,0,0.3);
-    border-radius: 12px 12px 0 0;
-    padding: 6px 8px 10px;
-    display: flex;
-    flex-direction: column;
-    overflow: visible;
-  }
-
-  /* Toggle button: flex item aligned to right, no absolute positioning (unreliable on iOS) */
-  .hand-drawer-toggle {
-    display: flex;
-    align-self: flex-end;
-    flex-shrink: 0;
-    width: 32px; height: 32px;
-    background: rgba(255,255,255,0.15);
-    border: 1px solid rgba(255,255,255,0.3);
-    border-radius: 10px;
-    color: rgba(255,255,255,0.9);
-    font-size: 16px;
-    align-items: center; justify-content: center;
-    cursor: pointer;
-    margin-bottom: 2px;
-    z-index: 5;
-  }
-
-  /* pos-bottom inside drawer */
-  .hand-drawer .pos-bottom { overflow: visible; }
-  .hand-drawer .you-badge { display: none; }
-
-  /* Collapsed: single-row fan of larger cards (rank + suit both visible) */
-  .hand-drawer:not(.expanded) .hand {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: center;
-    overflow: visible;
-  }
-  .hand-drawer:not(.expanded) .hand .card {
-    width: 56px;
-    margin-left: -24px;  /* -24px so 10 cards = 56+9×32=344px, fits 375px+ screens */
-    padding: 5px 7px;
-    border-radius: 7px;
-  }
-  .hand-drawer:not(.expanded) .hand .card:first-child { margin-left: 0; }
-  .hand-drawer:not(.expanded) .hand .card.selected { transform: translateY(-24px); }
-
-  /* Kitty phase (15 cards): 2-row wrap so they don't overflow */
-  .hand-drawer.has-kitty:not(.expanded) .hand {
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .hand-drawer.has-kitty:not(.expanded) .hand .card {
-    width: 42px;
-    margin-left: 0 !important;
-    padding: 4px 5px;
-  }
-
-  /* Expanded: larger panel, 2-row wrap (no large top padding needed — toggle is in-flow) */
-  .hand-drawer.expanded {
-    z-index: 20;
-    background: var(--felt-dark);
-    border-radius: 16px 16px 0 0;
-    box-shadow: 0 -6px 28px rgba(0,0,0,0.6);
-    padding: 6px 10px 12px;
-    overflow: visible;
-  }
-  .hand-drawer.expanded .you-badge { display: inline-block; margin-bottom: 8px; font-size: 10px; }
-  .hand-drawer.expanded .hand {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-    overflow: visible;
-  }
-  .hand-drawer.expanded .hand .card {
-    margin-left: 0 !important;
-    width: 60px;
-    padding: 5px 7px;
-  }
-  .hand-drawer.expanded .hand .card.selected { transform: translateY(-24px); }
-
   /* General card sizes (collapsed) */
   .card .rank { font-size: 15px; }
   .card .suit { font-size: 20px; margin-top: 2px; }
@@ -879,8 +886,8 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
     padding-left: max(16px, env(safe-area-inset-left));
     padding-right: max(16px, env(safe-area-inset-right));
   }
-  @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
-    /* Drawer needs padding for iPhone home bar; table-area padding-bottom also adds this offset */
+  @media (max-width: 1024px), (max-height: 500px) and (orientation: landscape) {
+    /* Drawer needs padding for iPhone/iPad home bar */
     .hand-drawer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
     .hand-drawer.expanded { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   }
