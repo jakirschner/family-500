@@ -483,8 +483,7 @@ function renderTakeButtons() {
   }
   const rd = document.getElementById('btn-review-discards');
   if (rd) {
-    const canReview = !!(state.bid && state.my_seat === state.bid.seat
-                         && (state.discards_count || 0) > 0
+    const canReview = !!(state.bid && (state.discards_count || 0) > 0
                          && !anyCardPlayedThisHand());
     rd.classList.toggle('js-hidden', !canReview);
   }
