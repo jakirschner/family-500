@@ -1,3 +1,4 @@
+/* ---------- CSS custom properties / root variables ---------- */
 :root {
   --felt: #0d5c39;
   --felt-dark: #084c2d;
@@ -9,6 +10,15 @@
   --card-back: #8c1a26;
   --card-back-accent: #bf8c4d;
   --shadow: 0 2px 6px rgba(0,0,0,0.25);
+
+  /* Breakpoints — also referenced in table.js isMobileLayout / hasDrawer */
+  --bp-mobile: 600px;
+  --bp-tablet: 820px;
+  --bp-drawer: 1024px;
+
+  /* Suit colors */
+  --suit-red: #b02a2a;
+  --suit-black: #111;
 }
 
 * { box-sizing: border-box; }
@@ -18,6 +28,9 @@ body {
   color: var(--ink);
   background: var(--felt);
 }
+
+/* Utility: initial hidden state for buttons shown/hidden by JS at runtime */
+.js-hidden { display: none; }
 
 /* ---------- Lobby ---------- */
 body.lobby {
@@ -51,7 +64,7 @@ body.lobby {
 .lobby-card hr { border: 0; border-top: 1px solid #ddd; margin: 20px 0; }
 .error { color: #a1231b; }
 
-/* ---------- Table layout ---------- */
+/* ---------- Base layout (table-app grid) ---------- */
 html, body.table-body { height: 100%; overflow: hidden; }
 .table-body { background: var(--felt); }
 .table-app {
@@ -64,6 +77,8 @@ html, body.table-body { height: 100%; overflow: hidden; }
 }
 .top-bar { grid-column: 1 / span 2; }
 .table-area { grid-column: 1; }
+
+/* ---------- Scorecard ---------- */
 .scorecard {
   grid-column: 2;
   grid-row: 2;
@@ -134,7 +149,7 @@ html, body.table-body { height: 100%; overflow: hidden; }
 .score-rows td.v.neg { color: #a1231b; }
 .score-rows td.v.ns { font-weight: 700; }
 
-/* ---------- Bid / End Hand / Win modals ---------- */
+/* ---------- Modals ---------- */
 .bid-modal, .end-modal, .review-modal, .win-modal {
   position: fixed; inset: 0; z-index: 30;
   background: rgba(0,0,0,0.6);
@@ -218,6 +233,7 @@ html, body.table-body { height: 100%; overflow: hidden; }
 
 .bid-panel { border: none; font: inherit; cursor: pointer; }
 
+/* ---------- Top bar ---------- */
 .top-bar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 16px; color: var(--paper);
@@ -239,6 +255,8 @@ html, body.table-body { height: 100%; overflow: hidden; }
   background: var(--paper); color: var(--ink);
   padding: 6px 14px; border-radius: 16px; font-weight: 700; letter-spacing: 1px;
 }
+
+/* ---------- Options dropdown ---------- */
 .options-wrap { position: relative; }
 .options-btn {
   background: transparent; border: 1px solid rgba(255,255,255,0.35);
@@ -260,11 +278,20 @@ html, body.table-body { height: 100%; overflow: hidden; }
   width: 100%;
 }
 .options-dropdown button:hover { background: rgba(0,0,0,0.06); }
+/* Keep buttons hidden when JS sets inline display:none (belt-and-suspenders for older browsers) */
 .options-dropdown button[style*="display: none"],
-.options-dropdown button[style*="display:none"] { display: none !important; }
+.options-dropdown button[style*="display:none"] { display: none !important; /* belt-and-suspenders: JS sets inline style; this ensures hidden state survives specificity races */ }
 .options-sep { border: none; border-top: 1px solid rgba(0,0,0,0.1); margin: 4px 0; }
 .mute-btn.muted { opacity: 0.6; }
 
+/* ---------- Options dropdown room code (mobile only) ---------- */
+.options-room-code { display: none; padding: 8px 16px 6px; font-size: 13px; font-weight: 700; color: var(--gold-ink); }
+
+/* Options dropdown special button styles */
+.options-dropdown button#btn-lay-down { color: #7a5800; font-weight: 700; }
+.options-dropdown button#btn-recall-lay-down { opacity: 0.75; }
+
+/* ---------- Cards ---------- */
 .table-area {
   position: relative;
   display: grid;
@@ -293,6 +320,7 @@ html, body.table-body { height: 100%; overflow: hidden; }
   font-size: 14px;
 }
 
+/* Opponent hand-backs: stacked horizontally with overlap to show card count without revealing suit */
 .hand-back { display: flex; gap: 2px; }
 .hand-back.vertical { flex-direction: row; overflow: visible; }
 .card-back {
@@ -325,6 +353,8 @@ html, body.table-body { height: 100%; overflow: hidden; }
 .card:hover { transform: translateY(-6px); }
 .card.selected,
 .card.selected:hover { transform: translateY(-25px); box-shadow: 0 8px 14px rgba(0,0,0,0.35); }
+
+/* Flash animation for newly drawn kitty cards: lift and glow gold, then settle */
 @keyframes kitty-flash {
   0%   { box-shadow: var(--shadow); transform: translateY(0); }
   25%  { box-shadow: 0 0 12px 5px rgba(242,209,102,0.85); transform: translateY(-10px); }
@@ -332,13 +362,14 @@ html, body.table-body { height: 100%; overflow: hidden; }
   100% { box-shadow: var(--shadow); transform: translateY(0); }
 }
 .card.card-new { animation: kitty-flash 1.4s ease-out forwards; }
-.card.suit-H, .card.suit-D { color: #b02a2a; }
-.card.suit-S, .card.suit-C { color: #111; }
+.card.suit-H, .card.suit-D { color: var(--suit-red); }
+.card.suit-S, .card.suit-C { color: var(--suit-black); }
 .card .rank { font-size: clamp(16px, 1.8vw, 22px); font-weight: 700; line-height: 1; }
 .card .suit { font-size: clamp(22px, 2.4vw, 28px); margin-top: 4px; }
 .card.joker { background: linear-gradient(135deg, #fff, var(--gold)); color: #333; }
 
 /* ---------- Trick area ---------- */
+/* --slot: size of each card cell; --center: center cell (larger to fit messages/button) */
 .trick-area {
   grid-column: 2; grid-row: 2;
   position: relative;
@@ -490,23 +521,16 @@ html, body.table-body { height: 100%; overflow: hidden; }
   min-width: 0; min-height: 0;
 }
 .trick-slot .card { cursor: default; }
-.trick-slot .card:hover { transform: none; }
+.trick-slot .card:hover { transform: none !important; } /* no hover lift in trick slots — cards are not interactive after played */
 .trick-slot .card.recallable { cursor: pointer; }
 .trick-slot .card.recallable:hover { transform: translateY(-4px); box-shadow: 0 6px 10px rgba(0,0,0,0.3); }
 .trick-slot .seat-label {
   position: absolute; font-size: 11px; color: rgba(255,255,255,0.5);
 }
 
-/* ---------- Options dropdown room code (mobile only) ---------- */
-.options-room-code { display: none; padding: 8px 16px 6px; font-size: 13px; font-weight: 700; color: var(--gold-ink); }
-
-/* ---------- Hand drawer (desktop: transparent wrapper) ---------- */
+/* ---------- Hand drawer (desktop wrapper) ---------- */
 .hand-drawer-toggle { display: none; }
 .trick-player-name { display: none; }
-
-/* ---------- Bottom bar ---------- */
-.options-dropdown button#btn-lay-down { color: #7a5800; font-weight: 700; }
-.options-dropdown button#btn-recall-lay-down { opacity: 0.75; }
 
 /* ---------- Dealer spinner overlay ---------- */
 .dealer-spinner {
@@ -569,7 +593,7 @@ html, body.table-body { height: 100%; overflow: hidden; }
 }
 .seat-btns button:disabled { opacity: 0.35; cursor: not-allowed; }
 
-/* ---------- Per-player font size toggle ---------- */
+/* ---------- Font size scaling (large / xlarge) ---------- */
 .font-size-btn { font-weight: 600; }
 
 body[data-fontsize="large"] .card .rank { font-size: clamp(19px, 2.1vw, 26px); }
@@ -606,7 +630,7 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
 
 /* Sortable: placeholder dims to show landing spot; drag clone floats above on desktop */
 .sortable-ghost { opacity: 0.3; }
-.sortable-drag { z-index: 9999 !important; opacity: 0.9 !important; }
+.sortable-drag { z-index: 9999 !important; opacity: 0.9 !important; } /* override Sortable.js inline z-index */
 
 /* Scorecard width grows with text size on desktop only */
 @media (min-width: 1025px) {
@@ -614,7 +638,8 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
   body[data-fontsize="xlarge"] .table-app:not(.scorecard-collapsed) { grid-template-columns: minmax(0, 1fr) 390px; }
 }
 
-/* ---------- Tablet: 761–820px landscape ---------- */
+/* ---------- Breakpoint: Tablet (≤var(--bp-tablet) = 820px) ---------- */
+/* Tablet: ≤var(--bp-tablet) = 820px */
 @media (max-width: 820px) {
   /* Narrow the scorecard */
   .table-app { grid-template-columns: minmax(0, 1fr) 240px; }
@@ -640,9 +665,10 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
   .options-btn { font-size: 12px; padding: 3px 10px; }
 }
 
-/* ---------- Hand drawer: tablets and phones (≤1024px) ---------- */
+/* ---------- Breakpoint: Hand drawer (≤var(--bp-drawer) = 1024px) ---------- */
+/* Hand drawer: ≤var(--bp-drawer) = 1024px */
 @media (max-width: 1024px), (max-height: 500px) and (orientation: landscape) {
-  /* Reserve space at bottom for fixed drawer */
+  /* Push table content up so the fixed drawer doesn't cover the trick area */
   .table-area {
     padding-bottom: calc(var(--drawer-height, 130px) + env(safe-area-inset-bottom, 0px));
   }
@@ -703,7 +729,7 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
   }
   .hand-drawer.has-kitty:not(.expanded) .hand .card {
     width: 42px;
-    margin-left: 0 !important;
+    margin-left: 0 !important; /* override the fan overlap in kitty mode — wrap layout needs 0 margin */
     padding: 4px 5px;
   }
 
@@ -725,14 +751,15 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
     overflow: visible;
   }
   .hand-drawer.expanded .hand .card {
-    margin-left: 0 !important;
+    margin-left: 0 !important; /* override the default fan overlap — expanded wrap layout needs 0 margin */
     width: 60px;
     padding: 5px 7px;
   }
   .hand-drawer.expanded .hand .card.selected { transform: translateY(-24px); }
 }
 
-/* ---------- Mobile: portrait phones + landscape phones ---------- */
+/* ---------- Breakpoint: Mobile (≤var(--bp-mobile) = 600px) ---------- */
+/* Mobile: ≤var(--bp-mobile) = 600px */
 @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
 
   /* App: single column, no scorecard column */
@@ -750,13 +777,13 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
 
   /* Score tab: centered vertically on the right edge */
   #btn-score-tab {
-    display: block !important;
+    display: block !important; /* override JS-set display:none; score tab must always be visible on mobile */
     top: 50%; transform: translateY(-50%);
     font-size: 11px; padding: 10px 4px;
   }
 
   /* Hide drag clone on mobile — the ghost placeholder is enough to show card position */
-  .sortable-drag { opacity: 0 !important; }
+  .sortable-drag { opacity: 0 !important; } /* hide floating drag clone on touch; ghost placeholder is sufficient */
 
   /* Mobile scorecard overlay: wider at larger text sizes so columns don't clip */
   body[data-fontsize="large"] .table-app.scorecard-open .scorecard { width: 290px; }
@@ -837,18 +864,18 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
 
   /* Trick slot cards */
   .trick-slot .card {
-    width: 56px !important;
-    padding: 4px 6px !important;
-    border-radius: 6px !important;
+    width: 56px !important; /* override global .card width for compact trick display */
+    padding: 4px 6px !important; /* override global .card padding for compact trick display */
+    border-radius: 6px !important; /* override global .card border-radius for compact trick display */
   }
   .trick-slot .card .rank { font-size: 16px; }
   .trick-slot .card .suit { font-size: 21px; margin-top: 1px; }
-  .trick-slot .card:hover { transform: none !important; }
+  .trick-slot .card:hover { transform: none !important; } /* no hover lift in trick slots — cards are not interactive after played */
 
   /* Turn status + take-trick: base sizes, then scale with text setting */
   .turn-status { font-size: 12px; }
   .turn-status.mine { font-size: 15px; }
-  .center-take-trick { font-size: 10px; letter-spacing: 0 !important; }
+  .center-take-trick { font-size: 10px; letter-spacing: 0 !important; } /* prevent text overflow in compact center cell */
   body[data-fontsize="large"] .turn-status { font-size: 14px; }
   body[data-fontsize="large"] .turn-status.mine { font-size: 17px; }
   body[data-fontsize="large"] .center-take-trick { font-size: 13px; }
@@ -889,12 +916,13 @@ body[data-fontsize="xlarge"] .trick-player-name { font-size: 14px; }
   }
 }
 
-/* Safe area insets for iPhone notch/home bar */
+/* iPhone notch / home bar: ensure top bar and drawer don't overlap system UI */
 @supports (padding: env(safe-area-inset-left)) {
   .top-bar {
     padding-left: max(16px, env(safe-area-inset-left));
     padding-right: max(16px, env(safe-area-inset-right));
   }
+  /* Hand drawer: ≤var(--bp-drawer) = 1024px */
   @media (max-width: 1024px), (max-height: 500px) and (orientation: landscape) {
     /* Drawer needs padding for iPhone/iPad home bar */
     .hand-drawer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }

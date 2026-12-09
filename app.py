@@ -1,10 +1,14 @@
+import logging
 import os
 import random
-from flask import Flask, render_template, request, redirect, url_for, abort, session, jsonify, send_from_directory
+from flask import Flask, render_template, request, redirect, url_for, session, send_from_directory
 from flask_socketio import SocketIO, emit, join_room, leave_room
 
+from deck import card_id
 from rooms import store, deal_new_hand, Player, TEAM_OF, SEATS, next_unplayed
 from scoring import score_hand, BID_VALUES
+
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('FLASK_SECRET_KEY', 'dev-secret-change-me')
@@ -12,14 +16,84 @@ JOIN_PASSCODE = os.environ.get('JOIN_PASSCODE', '')
 
 socketio = SocketIO(app, cors_allowed_origins='*', async_mode='eventlet')
 
+# Seat that acts as the scorekeeper — records bids, ends hands, changes target.
+SCOREKEEPER = 'N'
+
+
+# ---------------------------------------------------------------------------
+# Module-level helpers
+# ---------------------------------------------------------------------------
+
+def _get_room(data: dict):
+    """Return the Room for the code in *data*, or None if not found.
+
+    Parameters
+    ----------
+    data : dict or None
+        Event payload from the client.  Expected to contain a 'code' key.
+
+    Returns
+    -------
+    Room or None
+    """
+    code = (data or {}).get('code', '').upper()
+    return store.get(code)
+
+
+def _is_game_won(room) -> bool:
+    """Return True if either team has reached or exceeded the game target.
+
+    Parameters
+    ----------
+    room : Room
+
+    Returns
+    -------
+    bool
+    """
+    return room.score['NS'] >= room.target or room.score['EW'] >= room.target
+
+
+def _seat_name(room, seat: str) -> str:
+    """Return the player name for *seat*, falling back to the seat letter.
+
+    Parameters
+    ----------
+    room : Room
+    seat : str
+
+    Returns
+    -------
+    str
+    """
+    p = room.by_seat().get(seat)
+    return p.name if p else seat
+
+
+def _broadcast_state(room) -> None:
+    """Emit a 'state' event to every player in *room* with their own view.
+
+    Parameters
+    ----------
+    room : Room
+    """
+    for sid in list(room.players.keys()):
+        socketio.emit('state', room.snapshot_for(sid), to=sid)
+
+
+# ---------------------------------------------------------------------------
+# HTTP routes
+# ---------------------------------------------------------------------------
 
 @app.route('/sw.js')
 def sw():
     return send_from_directory(app.static_folder, 'sw.js', mimetype='application/javascript')
 
+
 @app.route('/manifest.json')
 def manifest():
     return send_from_directory(app.static_folder, 'manifest.json', mimetype='application/manifest+json')
+
 
 @app.route('/')
 def lobby():
@@ -65,6 +139,10 @@ def room_view(code):
     return render_template('game.html', code=code, name=name)
 
 
+# ---------------------------------------------------------------------------
+# Socket.IO event handlers
+# ---------------------------------------------------------------------------
+
 @socketio.on('hello')
 def on_hello(data):
     code = (data or {}).get('code', '').upper()
@@ -72,6 +150,7 @@ def on_hello(data):
     room = store.get(code)
     if not room:
         emit('error_msg', {'msg': 'Room not found'})
+        logger.warning('hello: room not found for code %r (sid=%s)', code, request.sid)
         return
     room.players[request.sid] = Player(sid=request.sid, name=name)
     join_room(code)
@@ -83,9 +162,8 @@ def on_hello(data):
 
 @socketio.on('take_seat')
 def on_take_seat(data):
-    code = (data or {}).get('code', '').upper()
+    room = _get_room(data)
     seat = (data or {}).get('seat')
-    room = store.get(code)
     if not room or seat not in SEATS:
         return
     if seat in {p.seat for p in room.players.values() if p.seat}:
@@ -102,14 +180,13 @@ def on_take_seat(data):
         socketio.emit('first_dealer', {
             'seat': room.dealer,
             'seats': {s: pl.name for s, pl in seated.items()},
-        }, to=code)
+        }, to=room.code)
     _broadcast_state(room)
 
 
 @socketio.on('redeal')
 def on_redeal(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
     if len(room.by_seat()) < 4:
@@ -123,15 +200,14 @@ def on_redeal(data):
         return
     dealer_name = _seat_name(room, room.dealer)
     deal_new_hand(room)
-    socketio.emit('sound', {'name': 'shuffle'}, to=code)
-    socketio.emit('info_msg', {'msg': f'{dealer_name} is redealing — no bid.'}, to=code)
+    socketio.emit('sound', {'name': 'shuffle'}, to=room.code)
+    socketio.emit('info_msg', {'msg': f'{dealer_name} is redealing — no bid.'}, to=room.code)
     _broadcast_state(room)
 
 
 @socketio.on('deal')
 def on_deal(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
     if len(room.by_seat()) < 4:
@@ -143,27 +219,33 @@ def on_deal(data):
         emit('error_msg', {'msg': f"Only the dealer ({dealer_name}) can deal."})
         return
     deal_new_hand(room)
-    socketio.emit('sound', {'name': 'shuffle'}, to=code)
+    socketio.emit('sound', {'name': 'shuffle'}, to=room.code)
     _broadcast_state(room)
 
 
 @socketio.on('play_card')
 def on_play_card(data):
-    code = (data or {}).get('code', '').upper()
-    card_id = (data or {}).get('card_id')
-    room = store.get(code)
+    """Handle a player attempting to play a card to the current trick.
+
+    Validates: player is seated, card is in hand, hasn't already played this
+    trick, kitty has been discarded, and it is this player's turn.  On success,
+    removes the card from hand, adds it to the trick, and advances to_play.
+    """
+    room = _get_room(data)
+    cid = (data or {}).get('card_id')
     if not room:
         return
     seat = room.seat_of(request.sid)
     if not seat:
         return
     hand = room.hands.get(seat, [])
-    idx = next((i for i, c in enumerate(hand) if _card_id(c) == card_id), -1)
+    idx = next((i for i, c in enumerate(hand) if card_id(c) == cid), -1)
     if idx < 0:
         return
     if seat in room.trick:
         emit('error_msg', {'msg': "You've already played to this trick."})
         return
+    # bidder has collected kitty: 10 original cards + 5 kitty = 15 total
     if not room.bid or room.kitty or len(room.hands.get(room.bid['seat'], [])) > 10:
         emit('error_msg', {'msg': "Waiting on the kitty to be discarded."})
         return
@@ -174,14 +256,13 @@ def on_play_card(data):
     card = hand.pop(idx)
     room.trick[seat] = card
     room.to_play = next_unplayed(seat, room.trick)
-    socketio.emit('sound', {'name': 'playcard'}, to=code)
+    socketio.emit('sound', {'name': 'playcard'}, to=room.code)
     _broadcast_state(room)
 
 
 @socketio.on('recall_card')
 def on_recall_card(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
     seat = room.seat_of(request.sid)
@@ -195,8 +276,13 @@ def on_recall_card(data):
 
 @socketio.on('take_trick')
 def on_take_trick(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    """Handle a player claiming the completed trick for their team.
+
+    Validates: player is seated and trick has all four cards.  Increments the
+    team's trick count, archives the trick for review/undo, and sets the trick
+    winner as the next lead.
+    """
+    room = _get_room(data)
     if not room:
         return
     seat = room.seat_of(request.sid)
@@ -213,14 +299,13 @@ def on_take_trick(data):
     room.last_trick_winner_seat = seat
     room.trick = {}
     room.to_play = seat  # trick winner leads next
-    socketio.emit('sound', {'name': 'taketrick'}, to=code)
+    socketio.emit('sound', {'name': 'taketrick'}, to=room.code)
     _broadcast_state(room)
 
 
 @socketio.on('undo_take_trick')
 def on_undo_take_trick(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
     if not room.last_trick or not room.last_trick_taker:
@@ -241,17 +326,25 @@ def on_undo_take_trick(data):
 
 @socketio.on('set_bid')
 def on_set_bid(data):
-    code = (data or {}).get('code', '').upper()
+    """Record the winning bid chosen by the scorekeeper.
+
+    Only the scorekeeper (SCOREKEEPER seat) may call this.  The bid may be
+    changed before the kitty is collected; once the bidder has picked up the
+    kitty the bid is locked.  Sets to_play to None as a transition state —
+    the bidder must collect and discard the kitty before play can begin.
+    """
+    room = _get_room(data)
     seat = (data or {}).get('seat')
     tricks = (data or {}).get('tricks')
     suit = (data or {}).get('suit')
-    room = store.get(code)
     if not room or seat not in SEATS or (tricks, suit) not in BID_VALUES:
         emit('error_msg', {'msg': 'Invalid bid.'})
+        logger.warning('set_bid: invalid bid data=%r (sid=%s)', data, request.sid)
         return
     caller = room.seat_of(request.sid)
-    if caller != 'N':
-        emit('error_msg', {'msg': 'Only the scorekeeper (North) can record the bid.'})
+    if caller != SCOREKEEPER:
+        emit('error_msg', {'msg': f'Only the scorekeeper ({SCOREKEEPER}) can record the bid.'})
+        logger.warning('set_bid: non-scorekeeper %r attempted to set bid (sid=%s)', caller, request.sid)
         return
     was_no_bid = room.bid is None
     if not was_no_bid:
@@ -260,18 +353,18 @@ def on_set_bid(data):
             emit('error_msg', {'msg': 'Bid is locked — the kitty has already been collected.'})
             return
     room.bid = {'seat': seat, 'tricks': tricks, 'suit': suit, 'value': BID_VALUES[(tricks, suit)]}
+    # to_play = None is a transition state: bidder must collect the kitty before play begins.
     room.to_play = None
     _broadcast_state(room)
 
 
 @socketio.on('clear_bid')
 def on_clear_bid(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
-    if room.seat_of(request.sid) != 'N':
-        emit('error_msg', {'msg': 'Only the scorekeeper (North) can reset the bid.'})
+    if room.seat_of(request.sid) != SCOREKEEPER:
+        emit('error_msg', {'msg': f'Only the scorekeeper ({SCOREKEEPER}) can reset the bid.'})
         return
     if not room.bid:
         return
@@ -285,8 +378,7 @@ def on_clear_bid(data):
 
 @socketio.on('collect_kitty')
 def on_collect_kitty(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
     if not room.bid:
@@ -301,16 +393,23 @@ def on_collect_kitty(data):
         return
     room.hands.setdefault(seat, []).extend(room.kitty)
     room.kitty = []
+    # to_play = None is a transition state: bidder must discard before play begins.
     room.to_play = None
-    socketio.emit('sound', {'name': 'deal'}, to=code)
+    socketio.emit('sound', {'name': 'deal'}, to=room.code)
     _broadcast_state(room)
 
 
 @socketio.on('discard')
 def on_discard(data):
-    code = (data or {}).get('code', '').upper()
+    """Handle the winning bidder discarding exactly 5 cards after collecting the kitty.
+
+    Validates: bid is set, caller is the winning bidder, exactly 5 card IDs
+    provided, bidder currently holds more than 10 cards (has the kitty).  On
+    success, removes the specified cards from hand, stores them in
+    room.discarded, and sets to_play to the bidder (they lead the first trick).
+    """
+    room = _get_room(data)
     card_ids = (data or {}).get('card_ids', [])
-    room = store.get(code)
     if not room:
         return
     if not room.bid:
@@ -330,9 +429,10 @@ def on_discard(data):
     used_indices = set()
     for cid in card_ids:
         idx = next((i for i, c in enumerate(hand)
-                    if _card_id(c) == cid and i not in used_indices), -1)
+                    if card_id(c) == cid and i not in used_indices), -1)
         if idx < 0:
             emit('error_msg', {'msg': 'Card not in hand.'})
+            logger.warning('discard: card %r not found in hand for seat %r (sid=%s)', cid, seat, request.sid)
             return
         used_indices.add(idx)
     room.discarded = [hand[i] for i in used_indices]
@@ -344,8 +444,7 @@ def on_discard(data):
 
 @socketio.on('recall_discards')
 def on_recall_discards(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
     seat = room.seat_of(request.sid)
@@ -358,7 +457,7 @@ def on_recall_discards(data):
     if room.trick or room.tricks_taken['NS'] > 0 or room.tricks_taken['EW'] > 0:
         emit('error_msg', {'msg': 'Too late — a card has already been played.'})
         return
-    recalled_ids = [_card_id(c) for c in room.discarded]
+    recalled_ids = [card_id(c) for c in room.discarded]
     room.hands.setdefault(seat, []).extend(room.discarded)
     room.discarded = []
     room.to_play = None
@@ -368,8 +467,7 @@ def on_recall_discards(data):
 
 @socketio.on('review_discards')
 def on_review_discards(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
     seat = room.seat_of(request.sid)
@@ -387,14 +485,21 @@ def on_review_discards(data):
 
 @socketio.on('end_hand')
 def on_end_hand(data):
-    code = (data or {}).get('code', '').upper()
+    """Score the completed hand, update totals, rotate the dealer, and check for a game win.
+
+    Only the scorekeeper (SCOREKEEPER seat) may call this.  Applies score
+    deltas from score_hand(), appends to history, calls room.reset_hand() to
+    wipe per-hand state, rotates the dealer, then broadcasts.  If either team
+    has reached the target, emits a 'game_won' event.
+    """
+    room = _get_room(data)
     bidder_tricks_taken = (data or {}).get('bidder_tricks_taken')
-    room = store.get(code)
     if not room or not room.bid:
         emit('error_msg', {'msg': 'No bid set for this hand.'})
         return
-    if room.seat_of(request.sid) != 'N':
-        emit('error_msg', {'msg': 'Only the scorekeeper (North) can end the hand.'})
+    if room.seat_of(request.sid) != SCOREKEEPER:
+        emit('error_msg', {'msg': f'Only the scorekeeper ({SCOREKEEPER}) can end the hand.'})
+        logger.warning('end_hand: non-scorekeeper attempted (sid=%s)', request.sid)
         return
     if not isinstance(bidder_tricks_taken, int) or not 0 <= bidder_tricks_taken <= 10:
         emit('error_msg', {'msg': 'Bidder tricks must be 0..10.'})
@@ -411,65 +516,39 @@ def on_end_hand(data):
         'delta': deltas,
         'totals': dict(room.score),
     })
-    # clear per-hand state, rotate dealer, keep totals
-    room.bid = None
-    room.trick = {}
-    room.last_trick = {}
-    room.last_trick_taker = None
-    room.last_trick_winner_seat = None
-    room.tricks_taken = {'NS': 0, 'EW': 0}
-    room.hands = {}
-    room.kitty = []
-    room.discarded = []
-    room.laid_down = {}
+    # Rotate dealer before resetting hand state (reset_hand clears bid which we still need above).
     room.dealer = SEATS[(SEATS.index(room.dealer) + 1) % 4] if room.dealer else 'S'
+    room.reset_hand()
     _broadcast_state(room)
-    winner = None
-    if room.score['NS'] >= room.target:
-        winner = 'NS'
-    elif room.score['EW'] >= room.target:
-        winner = 'EW'
-    if winner:
+    if _is_game_won(room):
+        winner = 'NS' if room.score['NS'] >= room.target else 'EW'
         seats_map = {s: p.name for s, p in room.by_seat().items()}
         socketio.emit('game_won', {
             'winner': winner,
             'scores': dict(room.score),
             'seats': seats_map,
-        }, to=code)
+        }, to=room.code)
 
 
 @socketio.on('new_game')
 def on_new_game(data):
-    import random
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
     room.score = {'NS': 0, 'EW': 0}
     room.history = []
-    room.bid = None
-    room.trick = {}
-    room.last_trick = {}
-    room.last_trick_taker = None
-    room.last_trick_winner_seat = None
-    room.tricks_taken = {'NS': 0, 'EW': 0}
-    room.hands = {}
-    room.kitty = []
-    room.discarded = []
-    room.laid_down = {}
-    room.to_play = None
+    room.reset_hand()
     seated = list(room.by_seat().keys())
     room.dealer = random.choice(seated) if seated else None
     _broadcast_state(room)
     if room.dealer:
         seats_map = {s: p.name for s, p in room.by_seat().items()}
-        socketio.emit('first_dealer', {'seat': room.dealer, 'seats': seats_map}, to=code)
+        socketio.emit('first_dealer', {'seat': room.dealer, 'seats': seats_map}, to=room.code)
 
 
 @socketio.on('lay_down')
 def on_lay_down(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
     seat = room.seat_of(request.sid)
@@ -489,13 +568,12 @@ def on_lay_down(data):
 
 @socketio.on('recall_lay_down')
 def on_recall_lay_down(data):
-    code = (data or {}).get('code', '').upper()
+    room = _get_room(data)
     target_seat = (data or {}).get('seat')
-    room = store.get(code)
     if not room:
         return
     caller = room.seat_of(request.sid)
-    if target_seat and caller == 'N':
+    if target_seat and caller == SCOREKEEPER:
         seat = target_seat                          # scorekeeper dismissing any seat
     elif target_seat and target_seat in room.laid_down:
         seat = target_seat                          # player recalling own hand (handles reconnect)
@@ -504,14 +582,13 @@ def on_recall_lay_down(data):
     else:
         return
     del room.laid_down[seat]
-    socketio.emit('hand_recalled', {'seat': seat}, to=code)  # belt-and-suspenders clear
+    socketio.emit('hand_recalled', {'seat': seat}, to=room.code)  # belt-and-suspenders clear
     _broadcast_state(room)
 
 
 @socketio.on('review_last_trick')
 def on_review_last_trick(data):
-    code = (data or {}).get('code', '').upper()
-    room = store.get(code)
+    room = _get_room(data)
     if not room:
         return
     emit('last_trick', {
@@ -523,13 +600,12 @@ def on_review_last_trick(data):
 
 @socketio.on('set_target')
 def on_set_target(data):
-    code = (data or {}).get('code', '').upper()
+    room = _get_room(data)
     target = (data or {}).get('target')
-    room = store.get(code)
     if not room:
         return
     seat = room.seat_of(request.sid)
-    if seat != 'N':
+    if seat != SCOREKEEPER:
         emit('error_msg', {'msg': 'Only the scorekeeper can change the game target.'})
         return
     if target not in (500, 1000):
@@ -543,20 +619,6 @@ def on_disconnect():
     room = store.remove_player(request.sid)
     if room:
         _broadcast_state(room)
-
-
-def _card_id(c):
-    return f"{c['rank']}{c['suit']}"
-
-
-def _seat_name(room, seat):
-    p = room.by_seat().get(seat)
-    return p.name if p else seat
-
-
-def _broadcast_state(room):
-    for sid in list(room.players.keys()):
-        socketio.emit('state', room.snapshot_for(sid), to=sid)
 
 
 if __name__ == '__main__':
